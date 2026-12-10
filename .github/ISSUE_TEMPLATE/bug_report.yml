@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in Tide doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** Don't paste private magnet links or tracker URLs that contain a passkey.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Paste a magnet with ⌘V …
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Finder → Tide.app → Get Info.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Mac
+      options:
+        - Apple silicon
+        - Intel
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: '26.2'
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: Error messages
+      description: The exact text of any error toast, or output from running `/Applications/Tide.app/Contents/MacOS/Tide` in Terminal.
+      render: text

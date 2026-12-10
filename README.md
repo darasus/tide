@@ -1,0 +1,45 @@
+# Tide
+
+A minimal, liquid-glass torrent client for macOS, written in Rust.
+
+- **UI:** [GPUI](https://github.com/zed-industries/gpui) on a transparent window over a native `NSGlassEffectView` (macOS 26+ Liquid Glass; falls back to vibrancy on older systems).
+- **Engine:** [librqbit](https://github.com/ikatson/rqbit) on its own tokio runtime. Session is persisted and resumes on launch. Downloads go to `~/Downloads`.
+
+## Install
+
+Download the `.dmg` for your Mac from [Releases](https://github.com/darasus/tide/releases): `arm64` for Apple silicon, `x64` for Intel. Drag Tide to Applications.
+
+Builds are signed ad hoc until a Developer ID is configured: the first time, macOS will block it. Open **System Settings → Privacy & Security** and choose **Open Anyway**.
+
+## Use
+
+| Action | How |
+| --- | --- |
+| Add magnet | Copy a magnet link, press **⌘V** |
+| Add .torrent | **⌘O**, or drag files onto the window |
+| Pause / resume / reveal | Hover a row |
+| Remove | ✕ — **⌥-click** also deletes the files |
+
+You can also pass magnets or `.torrent` paths on the command line: `Tide.app/Contents/MacOS/Tide <magnet-or-path>…`
+
+## Build
+
+Needs Rust (stable) and Xcode command line tools.
+
+```bash
+./scripts/bundle.sh                    # release build → target/release/Tide.app
+./scripts/bundle.sh debug              # debug build   → target/debug/Tide.app
+./scripts/dmg.sh target/release/Tide.app arm64   # → dist/Tide-<version>-arm64.dmg + .zip
+```
+
+`gpui_platform` is built with `runtime_shaders` (no Xcode Metal Toolchain needed) and `font-kit` (required for text).
+
+## Releasing
+
+Bump `version` in `Cargo.toml`, commit, tag `vX.Y.Z` and push the tag. The release workflow builds Apple silicon and Intel apps, packages each as a `.dmg` and `.zip`, and publishes them to GitHub Releases.
+
+To sign and notarize, add `MAC_CSC_LINK` (base64 Developer ID Application `.p12`), `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID` as repository secrets. Without them the app is signed ad hoc.
+
+## License
+
+MIT

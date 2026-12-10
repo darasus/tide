@@ -1,0 +1,120 @@
+name: Release
+
+# Tag a commit `vX.Y.Z` (matching Cargo.toml) to build the macOS app for Apple silicon and Intel
+# and publish a GitHub Release. Signing secrets are optional (see README, Releasing): without
+# them the app is signed ad hoc.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  # Create the draft once, up front. When the build jobs race to create it, GitHub ends up with
+  # two drafts for the same tag and the assets split between them.
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "Tag $TAG does not match Cargo.toml version $VERSION" >&2
+            exit 1
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "Tide $VERSION" --generate-notes
+
+  macos:
+    needs: prepare
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: arm64
+          - target: x86_64-apple-darwin
+            arch: x64
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+      - name: Build, sign and publish (${{ matrix.arch }})
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        shell: bash
+        run: |
+          APP="$(./scripts/bundle.sh release ${{ matrix.target }} | tail -n 1)"
+
+          NOTARIZE=false
+          if [ -n "$MAC_CSC_LINK" ] && [ -n "$APPLE_ID" ]; then
+            NOTARIZE=true
+            # Import the Developer ID certificate into a throwaway keychain for this job.
+            KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+            KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+            echo "::add-mask::$KEYCHAIN_PASSWORD"
+            security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN"
+            security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+            base64 --decode <<<"$MAC_CSC_LINK" >"$RUNNER_TEMP/signing.p12"
+            security import "$RUNNER_TEMP/signing.p12" -k "$KEYCHAIN" -P "$MAC_CSC_KEY_PASSWORD" -T /usr/bin/codesign
+            rm "$RUNNER_TEMP/signing.p12"
+            security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+            security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+            IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -n 1)"
+            if [ -z "$IDENTITY" ]; then
+              echo "No valid Developer ID Application identity in MAC_CSC_LINK" >&2
+              exit 1
+            fi
+            # Hardened runtime is required for notarization. Tide needs no extra entitlements:
+            # it only makes outbound/inbound sockets and compiles Metal shaders at launch.
+            codesign --force --options runtime --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" "$APP"
+          fi
+          # Otherwise bundle.sh has already signed it ad hoc. Left unsigned, Apple silicon reports
+          # the app as "damaged"; ad hoc, the user can approve it in Privacy & Security.
+
+          ./scripts/dmg.sh "$APP" ${{ matrix.arch }}
+          VERSION="${GITHUB_REF_NAME#v}"
+          DMG="dist/Tide-$VERSION-${{ matrix.arch }}.dmg"
+          ZIP="dist/Tide-$VERSION-${{ matrix.arch }}.zip"
+
+          if [ "$NOTARIZE" = true ]; then
+            codesign --force --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" "$DMG"
+            xcrun notarytool submit "$DMG" --wait \
+              --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID"
+            xcrun stapler staple "$DMG"
+            # The app inside was notarized with the DMG; staple it too and re-zip so the zip
+            # opens offline without a Gatekeeper round trip.
+            xcrun stapler staple "$APP"
+            rm -f "$ZIP"
+            ditto -c -k --keepParent "$APP" "$ZIP"
+          fi
+
+          gh release upload "$GITHUB_REF_NAME" "$DMG" "$ZIP" --clobber
+
+  publish:
+    needs: macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "${GITHUB_REF_NAME}" --draft=false
