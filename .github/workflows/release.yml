@@ -30,27 +30,20 @@ jobs:
           fi
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "Tide $VERSION" --generate-notes
 
+  # Both architectures build in one job, cross-compiling from the same runner. macOS hosted
+  # runners are capacity-constrained and GitHub drops a job it can't place within ~15 minutes,
+  # so needing one runner per release instead of two halves the chance of that.
   macos:
     needs: prepare
     runs-on: macos-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - target: aarch64-apple-darwin
-            arch: arm64
-          - target: x86_64-apple-darwin
-            arch: x64
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          targets: ${{ matrix.target }}
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: ${{ matrix.target }}
-      - name: Build, sign and publish (${{ matrix.arch }})
+      - name: Build, sign and publish (arm64 + x64)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
@@ -60,8 +53,6 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         shell: bash
         run: |
-          APP="$(./scripts/bundle.sh release ${{ matrix.target }} | tail -n 1)"
-
           NOTARIZE=false
           if [ -n "$MAC_CSC_LINK" ] && [ -n "$APPLE_ID" ]; then
             NOTARIZE=true
@@ -82,31 +73,41 @@ jobs:
               echo "No valid Developer ID Application identity in MAC_CSC_LINK" >&2
               exit 1
             fi
-            # Hardened runtime is required for notarization. Tide needs no extra entitlements:
-            # it only makes outbound/inbound sockets and compiles Metal shaders at launch.
-            codesign --force --options runtime --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" "$APP"
           fi
-          # Otherwise bundle.sh has already signed it ad hoc. Left unsigned, Apple silicon reports
-          # the app as "damaged"; ad hoc, the user can approve it in Privacy & Security.
 
-          ./scripts/dmg.sh "$APP" ${{ matrix.arch }}
           VERSION="${GITHUB_REF_NAME#v}"
-          DMG="dist/Tide-$VERSION-${{ matrix.arch }}.dmg"
-          ZIP="dist/Tide-$VERSION-${{ matrix.arch }}.zip"
+          for PAIR in "aarch64-apple-darwin arm64" "x86_64-apple-darwin x64"; do
+            read -r TARGET ARCH <<<"$PAIR"
+            echo "::group::Build $ARCH"
+            APP="$(./scripts/bundle.sh release "$TARGET" | tail -n 1)"
 
-          if [ "$NOTARIZE" = true ]; then
-            codesign --force --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" "$DMG"
-            xcrun notarytool submit "$DMG" --wait \
-              --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID"
-            xcrun stapler staple "$DMG"
-            # The app inside was notarized with the DMG; staple it too and re-zip so the zip
-            # opens offline without a Gatekeeper round trip.
-            xcrun stapler staple "$APP"
-            rm -f "$ZIP"
-            ditto -c -k --keepParent "$APP" "$ZIP"
-          fi
+            if [ "$NOTARIZE" = true ]; then
+              # Hardened runtime is required for notarization. Tide needs no extra entitlements:
+              # it only opens sockets and compiles Metal shaders at launch.
+              codesign --force --options runtime --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" "$APP"
+            fi
+            # Otherwise bundle.sh has already signed it ad hoc. Left unsigned, Apple silicon
+            # reports the app as "damaged"; ad hoc, the user can approve it in Privacy & Security.
 
-          gh release upload "$GITHUB_REF_NAME" "$DMG" "$ZIP" --clobber
+            ./scripts/dmg.sh "$APP" "$ARCH"
+            DMG="dist/Tide-$VERSION-$ARCH.dmg"
+            ZIP="dist/Tide-$VERSION-$ARCH.zip"
+
+            if [ "$NOTARIZE" = true ]; then
+              codesign --force --timestamp --keychain "$KEYCHAIN" --sign "$IDENTITY" "$DMG"
+              xcrun notarytool submit "$DMG" --wait \
+                --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID"
+              xcrun stapler staple "$DMG"
+              # The app inside was notarized with the DMG; staple it too and re-zip so the zip
+              # opens offline without a Gatekeeper round trip.
+              xcrun stapler staple "$APP"
+              rm -f "$ZIP"
+              ditto -c -k --keepParent "$APP" "$ZIP"
+            fi
+
+            gh release upload "$GITHUB_REF_NAME" "$DMG" "$ZIP" --clobber
+            echo "::endgroup::"
+          done
 
   publish:
     needs: macos
