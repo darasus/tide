@@ -30,12 +30,13 @@ jobs:
           fi
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "Tide $VERSION" --generate-notes
 
-  # Both architectures build in one job, cross-compiling from the same runner. macOS hosted
-  # runners are capacity-constrained and GitHub drops a job it can't place within ~15 minutes,
-  # so needing one runner per release instead of two halves the chance of that.
+  # Both architectures build in one job, cross-compiling from the same runner, so a release
+  # needs a single macOS runner.
   macos:
     needs: prepare
-    runs-on: macos-latest
+    # Intel runner on purpose: GitHub's macOS arm64 pool (macos-latest) is capacity-constrained
+    # and drops jobs it can't place within ~15 minutes. Both targets cross-compile from x64.
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
