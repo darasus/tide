@@ -6,9 +6,14 @@ use gpui::{
     linear_color_stop, linear_gradient, point, prelude::*, px, relative,
 };
 
-use crate::engine::{Engine, Status, Torrent};
+use crate::{
+    engine::{Engine, Status, Torrent},
+    update,
+};
 
-actions!(tide, [PasteMagnet, OpenTorrent, Quit]);
+actions!(tide, [PasteMagnet, OpenTorrent, CheckForUpdates, Quit]);
+
+const UPDATE_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
 // ── Theme ────────────────────────────────────────────────────────────────────
 
@@ -87,6 +92,11 @@ pub struct Tide {
     focus: FocusHandle,
     toast: Option<(SharedString, bool)>,
     toast_epoch: u64,
+    /// Where Tide is installed, when it runs from an app bundle it can update.
+    bundle: Option<PathBuf>,
+    checking: bool,
+    /// A newer version already installed over `bundle`, waiting for a restart.
+    update_ready: Option<semver::Version>,
 }
 
 impl Tide {
@@ -119,12 +129,31 @@ impl Tide {
         })
         .detach();
 
+        let bundle = update::installed_bundle();
+        if bundle.is_some() && std::env::var_os("TIDE_NO_UPDATE").is_none() {
+            cx.spawn(async move |this, cx| {
+                let mut wait = Duration::from_secs(10);
+                loop {
+                    cx.background_executor().timer(wait).await;
+                    wait = UPDATE_EVERY;
+                    let alive = this.update(cx, |this, cx| this.check_for_updates(false, cx));
+                    if alive.is_err() {
+                        break;
+                    }
+                }
+            })
+            .detach();
+        }
+
         let mut this = Self {
             torrents: engine.snapshot(),
             engine,
             focus,
             toast: None,
             toast_epoch: 0,
+            bundle,
+            checking: false,
+            update_ready: None,
         };
         this.add_inputs(initial, cx);
         this
@@ -175,6 +204,72 @@ impl Tide {
             });
         })
         .detach();
+    }
+
+    /// `manual` checks come from the menu and report every outcome; background ones stay quiet
+    /// unless an update was installed.
+    fn check_for_updates(&mut self, manual: bool, cx: &mut Context<Self>) {
+        if let Some(version) = &self.update_ready {
+            if manual {
+                self.toast(
+                    format!("Tide {version} is ready: restart to update"),
+                    false,
+                    cx,
+                );
+            }
+            return;
+        }
+        let Some(bundle) = self.bundle.clone() else {
+            if manual {
+                self.toast(
+                    "Updates work only in Tide installed from a release",
+                    true,
+                    cx,
+                );
+            }
+            return;
+        };
+        if self.checking {
+            return;
+        }
+        self.checking = true;
+        if manual {
+            self.toast("Checking for updates…", false, cx);
+        }
+        let job = self.engine.spawn(update::check_and_install(bundle));
+        cx.spawn(async move |this, cx| {
+            let res = job.await.map_err(anyhow::Error::from).and_then(|r| r);
+            let _ = this.update(cx, |this, cx| {
+                this.checking = false;
+                match res {
+                    Ok(update::Outcome::Installed(version)) => {
+                        this.toast(
+                            format!("Tide {version} is ready: restart to update"),
+                            false,
+                            cx,
+                        );
+                        this.update_ready = Some(version);
+                    }
+                    Ok(update::Outcome::UpToDate) if manual => this.toast(
+                        format!("Tide {} is the latest version", update::current_version()),
+                        false,
+                        cx,
+                    ),
+                    Ok(update::Outcome::UpToDate) => {}
+                    Err(e) if manual => this.toast(format!("Update failed: {e:#}"), true, cx),
+                    Err(e) => log::warn!("update check failed: {e:#}"),
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn restart_to_update(&mut self, cx: &mut Context<Self>) {
+        let Some(bundle) = &self.bundle else { return };
+        match update::relaunch(bundle) {
+            Ok(()) => cx.quit(),
+            Err(e) => self.toast(format!("Couldn't restart: {e:#}"), true, cx),
+        }
     }
 
     fn add_paths(&mut self, paths: impl IntoIterator<Item = PathBuf>, cx: &mut Context<Self>) {
@@ -266,6 +361,9 @@ impl Render for Tide {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::paste))
             .on_action(cx.listener(Self::open))
+            .on_action(
+                cx.listener(|this, _: &CheckForUpdates, _, cx| this.check_for_updates(true, cx)),
+            )
             .relative()
             .size_full()
             .flex()
@@ -276,7 +374,7 @@ impl Render for Tide {
             .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
                 this.add_paths(paths.paths().to_vec(), cx)
             }))
-            .child(header(&th, down, up, cx))
+            .child(header(&th, down, up, self.update_ready.as_ref(), cx))
             .child(body)
             .children(self.toast.clone().map(|(msg, err)| toast(&th, msg, err)))
     }
@@ -284,7 +382,13 @@ impl Render for Tide {
 
 // ── Pieces ───────────────────────────────────────────────────────────────────
 
-fn header(th: &Theme, down: u64, up: u64, cx: &mut Context<Tide>) -> gpui::Stateful<gpui::Div> {
+fn header(
+    th: &Theme,
+    down: u64,
+    up: u64,
+    update_ready: Option<&semver::Version>,
+    cx: &mut Context<Tide>,
+) -> gpui::Stateful<gpui::Div> {
     div()
         .id("titlebar")
         .h(px(56.))
@@ -318,6 +422,10 @@ fn header(th: &Theme, down: u64, up: u64, cx: &mut Context<Tide>) -> gpui::State
                 .child(format!("↑ {}", speed(up))),
         )
         .child(div().flex_1())
+        .children(update_ready.map(|version| {
+            pill(th, "restart", "Restart to update", format!("{version}"))
+                .on_click(cx.listener(|this, _, _, cx| this.restart_to_update(cx)))
+        }))
         .child(
             pill(th, "paste", "Paste magnet", "⌘V")
                 .on_click(cx.listener(|this, _, window, cx| this.paste(&PasteMagnet, window, cx))),
@@ -351,8 +459,8 @@ fn glass_shadow(th: &Theme) -> Vec<BoxShadow> {
 fn pill(
     th: &Theme,
     id: &'static str,
-    label: &'static str,
-    hint: &'static str,
+    label: impl Into<SharedString>,
+    hint: impl Into<SharedString>,
 ) -> gpui::Stateful<gpui::Div> {
     let hover = th.button_hover;
     div()
@@ -373,8 +481,8 @@ fn pill(
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .text_size(px(12.))
         .font_weight(FontWeight::MEDIUM)
-        .child(label)
-        .child(div().text_color(th.faint).child(hint))
+        .child(label.into())
+        .child(div().text_color(th.faint).child(hint.into()))
 }
 
 fn row(t: &Torrent, th: &Theme, cx: &mut Context<Tide>) -> gpui::Stateful<gpui::Div> {

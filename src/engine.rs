@@ -62,6 +62,15 @@ impl Engine {
         Ok(Arc::new(Self { rt, session }))
     }
 
+    /// Runs `fut` on the engine's tokio runtime (reqwest and friends need one).
+    pub fn spawn<F>(&self, fut: F) -> tokio::task::JoinHandle<F::Output>
+    where
+        F: std::future::Future + Send + 'static,
+        F::Output: Send + 'static,
+    {
+        self.rt.spawn(fut)
+    }
+
     pub fn add_magnet(self: &Arc<Self>, uri: String) -> tokio::task::JoinHandle<Result<()>> {
         let session = self.session.clone();
         self.rt.spawn(async move {
