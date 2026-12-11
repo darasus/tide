@@ -6265,6 +6265,10 @@ dependencies = [
  "log",
  "objc2-app-kit 0.3.2",
  "raw-window-handle",
+ "reqwest",
+ "semver",
+ "serde",
+ "tempfile",
  "tokio",
  "window-vibrancy",
 ]

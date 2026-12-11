@@ -22,6 +22,10 @@ Builds are signed ad hoc until a Developer ID is configured: the first time, mac
 
 You can also pass magnets or `.torrent` paths on the command line: `Tide.app/Contents/MacOS/Tide <magnet-or-path>…`
 
+### Updates
+
+Tide checks GitHub for a new release shortly after launch and every 6 hours, or on demand from **Tide → Check for Updates…**. It installs a new version only if it is signed with the project's Developer ID, then shows **Restart to update**. Set `TIDE_NO_UPDATE=1` to turn the automatic check off.
+
 ## Build
 
 Needs Rust (stable) and Xcode command line tools.

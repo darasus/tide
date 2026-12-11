@@ -1,6 +1,7 @@
 mod engine;
 mod glass;
 mod ui;
+mod update;
 
 use gpui::{
     App, AppContext as _, Bounds, KeyBinding, Menu, MenuItem, TaskExt as _, TitlebarOptions,
@@ -25,7 +26,11 @@ fn main() {
         cx.set_menus(vec![
             Menu {
                 name: "Tide".into(),
-                items: vec![MenuItem::action("Quit Tide", ui::Quit)],
+                items: vec![
+                    MenuItem::action("Check for Updates…", ui::CheckForUpdates),
+                    MenuItem::separator(),
+                    MenuItem::action("Quit Tide", ui::Quit),
+                ],
                 disabled: false,
             },
             Menu {
