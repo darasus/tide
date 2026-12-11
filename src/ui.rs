@@ -664,10 +664,14 @@ fn row(t: &Torrent, th: &Theme, cx: &mut Context<Tide>) -> gpui::Stateful<gpui::
                         }),
                     ),
                 )
-                .child(
-                    icon_button(th, ("reveal", id), "↗")
-                        .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&path))),
-                )
+                .child(icon_button(th, ("reveal", id), "↗").on_click(cx.listener(
+                    move |_, _, _, cx| {
+                        // Before anything is written, show the nearest folder that exists.
+                        if let Some(existing) = path.ancestors().find(|p| p.exists()) {
+                            cx.reveal_path(existing);
+                        }
+                    },
+                )))
                 .child(icon_button(th, ("remove", id), "✕").on_click(cx.listener(
                     move |this, e: &ClickEvent, _, cx| {
                         // ⌥-click also deletes the downloaded files.

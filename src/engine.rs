@@ -1,12 +1,19 @@
 //! Thin wrapper around a librqbit `Session`, running on its own tokio runtime
 //! so the GPUI main thread never blocks on network or disk work.
 
-use std::{net::Ipv6Addr, num::NonZeroU32, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    net::Ipv6Addr,
+    num::NonZeroU32,
+    path::{Component, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 
 use anyhow::Result;
 use librqbit::{
-    AddTorrent, AddTorrentOptions, ListenerOptions, Session, SessionOptions,
-    SessionPersistenceConfig, TorrentStatsState, api::TorrentIdOrHash, limits::LimitsConfig,
+    AddTorrent, AddTorrentOptions, AddTorrentResponse, ByteBufOwned, ListenerOptions, Magnet,
+    ManagedTorrent, Session, SessionOptions, SessionPersistenceConfig, TorrentStatsState,
+    ValidatedTorrentMetaV1Info, api::TorrentIdOrHash, limits::LimitsConfig,
 };
 
 use crate::settings::Settings;
@@ -106,10 +113,9 @@ impl Engine {
     ) -> tokio::task::JoinHandle<Result<()>> {
         let session = self.session.clone();
         self.rt.spawn(async move {
-            session
-                .add_torrent(AddTorrent::from_url(uri), Some(Self::add_opts(folder)))
-                .await?;
-            Ok(())
+            // Keep the magnet's trackers for the second add, which starts from the metadata.
+            let trackers = Magnet::parse(&uri).ok().map(|m| m.trackers);
+            add_into(&session, AddTorrent::from_url(uri), folder, trackers).await
         })
     }
 
@@ -121,19 +127,8 @@ impl Engine {
         let session = self.session.clone();
         self.rt.spawn(async move {
             let bytes = tokio::fs::read(&path).await?;
-            session
-                .add_torrent(AddTorrent::from_bytes(bytes), Some(Self::add_opts(folder)))
-                .await?;
-            Ok(())
+            add_into(&session, AddTorrent::from_bytes(bytes), folder, None).await
         })
-    }
-
-    fn add_opts(folder: PathBuf) -> AddTorrentOptions {
-        AddTorrentOptions {
-            overwrite: true,
-            output_folder: Some(folder.to_string_lossy().into_owned()),
-            ..Default::default()
-        }
     }
 
     pub fn pause(self: &Arc<Self>, id: usize) {
@@ -191,7 +186,7 @@ impl Engine {
                 let name = h.name().unwrap_or_else(|| "Fetching metadata…".into());
                 Torrent {
                     id,
-                    path: h.output_folder().join(&name),
+                    path: reveal_path(h),
                     name,
                     status,
                     progress,
@@ -209,4 +204,71 @@ impl Engine {
         list.sort_by_key(|t| std::cmp::Reverse(t.id));
         list
     }
+}
+
+/// Adds a torrent under `folder`. A torrent with several files gets a folder of its own named
+/// after it, as librqbit does by default; librqbit skips that whenever it is given an output
+/// folder, so this fetches the metadata first (resolving a magnet if needed) to decide.
+async fn add_into(
+    session: &Arc<Session>,
+    add: AddTorrent<'static>,
+    folder: PathBuf,
+    trackers: Option<Vec<String>>,
+) -> Result<()> {
+    let listed = session
+        .add_torrent(
+            add,
+            Some(AddTorrentOptions {
+                list_only: true,
+                ..Default::default()
+            }),
+        )
+        .await?;
+    let AddTorrentResponse::ListOnly(listed) = listed else {
+        return Ok(()); // already in the list
+    };
+    let target = match own_folder(&listed.info) {
+        Some(name) => folder.join(name),
+        None if listed.info.iter_file_details().count() > 1 => {
+            folder.join(listed.info_hash.as_string())
+        }
+        None => folder,
+    };
+    session
+        .add_torrent(
+            AddTorrent::from_bytes(listed.torrent_bytes),
+            Some(AddTorrentOptions {
+                overwrite: true,
+                output_folder: Some(target.to_string_lossy().into_owned()),
+                initial_peers: Some(listed.seen_peers),
+                trackers,
+                ..Default::default()
+            }),
+        )
+        .await?;
+    Ok(())
+}
+
+/// The folder a multi-file torrent goes in: its name, if that is one safe path component.
+fn own_folder(info: &ValidatedTorrentMetaV1Info<ByteBufOwned>) -> Option<PathBuf> {
+    if info.iter_file_details().count() < 2 {
+        return None;
+    }
+    let name = PathBuf::from(info.name()?.as_ref());
+    let mut parts = name.components();
+    match (parts.next(), parts.next()) {
+        (Some(Component::Normal(_)), None) => Some(name),
+        _ => None,
+    }
+}
+
+/// What "Show in Finder" should select: the file of a single-file torrent, otherwise the
+/// torrent's folder (whose `output_folder` already includes its own subfolder).
+fn reveal_path(h: &ManagedTorrent) -> PathBuf {
+    let folder = h.output_folder();
+    h.with_metadata(|m| match m.file_infos.as_slice() {
+        [only] => folder.join(&only.relative_filename),
+        _ => folder.to_path_buf(),
+    })
+    .unwrap_or_else(|_| folder.to_path_buf())
 }
