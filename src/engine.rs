@@ -46,6 +46,7 @@ pub struct Torrent {
 pub struct Engine {
     rt: tokio::runtime::Runtime,
     session: Arc<Session>,
+    registration: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Engine {
@@ -87,7 +88,11 @@ impl Engine {
             rt.block_on(Session::new_with_opts(dir, opts(None)))?
         };
 
-        Ok(Arc::new(Self { rt, session }))
+        Ok(Arc::new(Self {
+            rt,
+            session,
+            registration: Arc::default(),
+        }))
     }
 
     /// Applies speed limits to the running session; `None` is unlimited.
@@ -112,10 +117,18 @@ impl Engine {
         folder: PathBuf,
     ) -> tokio::task::JoinHandle<Result<()>> {
         let session = self.session.clone();
+        let registration = self.registration.clone();
         self.rt.spawn(async move {
             // Keep the magnet's trackers for the second add, which starts from the metadata.
             let trackers = Magnet::parse(&uri).ok().map(|m| m.trackers);
-            add_into(&session, AddTorrent::from_url(uri), folder, trackers).await
+            add_into(
+                &session,
+                &registration,
+                AddTorrent::from_url(uri),
+                folder,
+                trackers,
+            )
+            .await
         })
     }
 
@@ -125,9 +138,17 @@ impl Engine {
         folder: PathBuf,
     ) -> tokio::task::JoinHandle<Result<()>> {
         let session = self.session.clone();
+        let registration = self.registration.clone();
         self.rt.spawn(async move {
             let bytes = tokio::fs::read(&path).await?;
-            add_into(&session, AddTorrent::from_bytes(bytes), folder, None).await
+            add_into(
+                &session,
+                &registration,
+                AddTorrent::from_bytes(bytes),
+                folder,
+                None,
+            )
+            .await
         })
     }
 
@@ -140,25 +161,24 @@ impl Engine {
         });
     }
 
-    pub fn toggle(self: &Arc<Self>, id: usize) {
+    pub fn toggle(&self, id: usize) -> tokio::task::JoinHandle<Result<()>> {
         let session = self.session.clone();
         self.rt.spawn(async move {
-            let Some(handle) = session.get(TorrentIdOrHash::Id(id)) else {
-                return;
-            };
-            let _ = if handle.is_paused() {
+            let handle = session
+                .get(TorrentIdOrHash::Id(id))
+                .ok_or_else(|| anyhow::anyhow!("Transfer no longer exists"))?;
+            if handle.is_paused() {
                 session.unpause(&handle).await
             } else {
                 session.pause(&handle).await
-            };
-        });
+            }
+        })
     }
 
-    pub fn remove(self: &Arc<Self>, id: usize, delete_files: bool) {
+    pub fn remove(&self, id: usize, delete_files: bool) -> tokio::task::JoinHandle<Result<()>> {
         let session = self.session.clone();
-        self.rt.spawn(async move {
-            let _ = session.delete(TorrentIdOrHash::Id(id), delete_files).await;
-        });
+        self.rt
+            .spawn(async move { session.delete(TorrentIdOrHash::Id(id), delete_files).await })
     }
 
     /// Snapshot of every torrent. Cheap: reads in-memory counters only.
@@ -211,6 +231,7 @@ impl Engine {
 /// folder, so this fetches the metadata first (resolving a magnet if needed) to decide.
 async fn add_into(
     session: &Arc<Session>,
+    registration: &tokio::sync::Mutex<()>,
     add: AddTorrent<'static>,
     folder: PathBuf,
     trackers: Option<Vec<String>>,
@@ -234,7 +255,11 @@ async fn add_into(
         }
         None => folder,
     };
-    session
+    // The JSON store derives its next ID from the last persisted transfer.
+    // Register one at a time so concurrent imports cannot claim the same ID.
+    // Metadata resolution above can still run in parallel.
+    let _guard = registration.lock().await;
+    let result = session
         .add_torrent(
             AddTorrent::from_bytes(listed.torrent_bytes),
             Some(AddTorrentOptions {
@@ -246,6 +271,9 @@ async fn add_into(
             }),
         )
         .await?;
+    if matches!(result, AddTorrentResponse::AlreadyManaged(..)) {
+        anyhow::bail!("This transfer is already in Tide");
+    }
     Ok(())
 }
 
@@ -271,4 +299,44 @@ fn reveal_path(h: &ManagedTorrent) -> PathBuf {
         _ => folder.to_path_buf(),
     })
     .unwrap_or_else(|_| folder.to_path_buf())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn concurrent_imports_have_distinct_ids() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let session = Session::new_with_opts(
+            dir.path().to_owned(),
+            SessionOptions {
+                persistence: Some(SessionPersistenceConfig::Json {
+                    folder: Some(dir.path().join("session")),
+                }),
+                dht: None,
+                disable_trackers: true,
+                disable_local_service_discovery: true,
+                ..Default::default()
+            },
+        )
+        .await?;
+        let registration = tokio::sync::Mutex::new(());
+        let add = |name: char| {
+            let torrent = format!(
+                "d4:infod6:lengthi1e4:name1:{name}12:piece lengthi16384e6:pieces20:01234567890123456789ee"
+            );
+            add_into(
+                &session,
+                &registration,
+                AddTorrent::from_bytes(torrent.into_bytes()),
+                dir.path().to_owned(),
+                None,
+            )
+        };
+        tokio::try_join!(add('a'), add('b'), add('c'))?;
+        assert_eq!(session.with_torrents(|iter| iter.count()), 3);
+        assert!(add('a').await.is_err());
+        Ok(())
+    }
 }
