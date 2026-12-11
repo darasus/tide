@@ -14,15 +14,20 @@ P12="${1:?usage: $0 path/to/DeveloperID.p12}"
 [ -f "$P12" ] || { echo "No such file: $P12" >&2; exit 1; }
 REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 
-read -rsp "Password of $(basename "$P12"): " P12_PASSWORD; echo
-
 # Import into a throwaway keychain, as CI does, and find the Developer ID identity in it.
 TMP="$(mktemp -d)"
 KEYCHAIN="$TMP/check.keychain-db"
 trap 'security delete-keychain "$KEYCHAIN" 2>/dev/null || true; rm -rf "$TMP"' EXIT
 security create-keychain -p check "$KEYCHAIN"
-security import "$P12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null \
-  || { echo "Could not import $P12: wrong password or not a .p12" >&2; exit 1; }
+for TRY in 1 2 3; do
+  # The password set in Keychain Access's export dialog, not the Mac login password.
+  read -rsp "Password set when exporting $(basename "$P12") (blank if none): " P12_PASSWORD; echo
+  if security import "$P12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null 2>&1; then
+    break
+  fi
+  echo "That password doesn't open $(basename "$P12")." >&2
+  [ "$TRY" = 3 ] && { echo "Giving up. Export the certificate again with a new password and rerun." >&2; exit 1; }
+done
 IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" \
   | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -n 1)"
 [ -n "$IDENTITY" ] || { echo "No valid Developer ID Application identity with a private key in $P12" >&2; exit 1; }
