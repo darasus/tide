@@ -1,3 +1,4 @@
+mod design;
 mod engine;
 mod glass;
 mod prefs;
@@ -67,14 +68,14 @@ fn main() {
 
         let engine = engine.clone();
         let initial = initial.clone();
-        let bounds = Bounds::centered(None, size(px(640.), px(560.)), cx);
+        let bounds = Bounds::centered(None, size(px(700.), px(552.)), cx);
         let opening = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
                     title: Some("Tide".into()),
                     appears_transparent: true,
-                    traffic_light_position: Some(point(px(20.), px(20.))),
+                    traffic_light_position: Some(point(px(21.), px(24.))),
                 }),
                 window_background: WindowBackgroundAppearance::Transparent,
                 window_min_size: Some(size(px(440.), px(320.))),

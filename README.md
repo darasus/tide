@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" width="100%" alt="Tide, a small, fast torrent client for macOS: a Liquid Glass window listing four downloads">
+  <img src="assets/banner.svg" width="100%" alt="Tide, a small, fast torrent client for macOS: a Liquid Glass window listing three transfers">
 </p>
 
 <p align="center">
@@ -38,19 +38,21 @@
 
 - Click a magnet link in your browser.
 - Double-click a `.torrent` file in Finder, or drop it on Tide's icon in the Dock.
-- Copy a magnet link, then press **⌘V** in Tide or click **Paste magnet**.
+- Copy a magnet link, then press **⌘V** in Tide or click **Paste Magnet**.
 - Press **⌘O** or click **Open** to choose a `.torrent` file.
 - Drag `.torrent` files onto the Tide window.
 
 If another torrent app opens `.torrent` files instead, select one in Finder, choose **File › Get Info**, pick Tide under **Open with** and click **Change All**. Magnet links go to whichever torrent app macOS picks as the default. If that isn't Tide, use **⌘V** instead.
 
-Each torrent gets a row showing its progress, size, speed and peers. **Hover over a row** to show its buttons:
+The graphs show total download and upload speeds over the last minute. Hover over either graph to see the peak. Choose **Downloading**, **Seeding**, or **Paused** to filter the list. The graphs always include all transfers.
+
+Each row shows progress, size, speed and peers. Use the controls on the right or press **Tab** to move between controls and **Space** to activate one.
 
 | Button | What it does |
 | :---: | --- |
 | ❙❙ / ▶ | Pause or resume the torrent |
-| ↗ | Show its files in Finder |
-| ✕ | Remove it from the list, keeping its files. **⌥-click** to delete the files too. |
+| Magnifying glass | Show its files in Finder |
+| ✕ | Remove it from the list, keeping its files. **⌥-click** and confirm to delete the files too. |
 
 ### Keyboard shortcuts
 
@@ -63,7 +65,7 @@ Each torrent gets a row showing its progress, size, speed and peers. **Hover ove
 
 ## Settings
 
-Open **Tide › Settings…** (**⌘,**).
+Click the gear in the toolbar or choose **Tide › Settings…** (**⌘,**).
 
 | Setting | What it does |
 | --- | --- |
@@ -84,7 +86,7 @@ Tide only installs updates signed by this project's Apple Developer ID. To turn 
 <details>
 <summary><b>Where do my downloads go?</b></summary>
 
-To `~/Downloads` unless you changed **Save to** in Settings. A torrent with several files gets a folder of its own. Click **↗** on a row to jump straight to it in Finder.
+To `~/Downloads` unless you changed **Save to** in Settings. A torrent with several files gets a folder of its own. Click the magnifying glass on a row to reveal it in Finder. The toolbar folder opens your download folder.
 </details>
 
 <details>
