@@ -21,3 +21,23 @@ jobs:
       - run: cargo clippy --locked -- -D warnings
       - run: cargo test --locked
       - run: ./scripts/bundle.sh debug
+
+  # Builds both release targets on every push to main and saves the result as the "release"
+  # cache. A tag's release workflow can read caches saved on main but not ones saved by other
+  # tags, so without this every release compiled all ~850 crates from scratch, twice.
+  release-cache:
+    if: github.event_name == 'push'
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    concurrency:
+      group: release-cache
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: release
+      - run: cargo build --release --locked --target aarch64-apple-darwin --target x86_64-apple-darwin
