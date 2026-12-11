@@ -20,7 +20,15 @@ fn main() {
     let settings = settings::Settings::load();
     let engine = engine::Engine::start(&settings).expect("failed to start the torrent engine");
 
-    gpui_platform::application().run(move |cx: &mut App| {
+    // Files and magnet links macOS asks Tide to open (Finder, the Dock icon, a browser). They can
+    // arrive before the main window exists, on a launch they caused, so the channel holds them
+    // until the window is ready to take them.
+    let (opened_tx, mut opened) = tokio::sync::mpsc::unbounded_channel::<Vec<String>>();
+    let app = gpui_platform::application();
+    app.on_open_urls(move |urls| {
+        let _ = opened_tx.send(urls);
+    });
+    app.run(move |cx: &mut App| {
         cx.set_global(settings::Store(settings.clone()));
         let limits_engine = engine.clone();
         cx.observe_global::<settings::Store>(move |cx| {
@@ -106,6 +114,9 @@ fn main() {
                     });
                 });
             });
+            while let Some(urls) = opened.recv().await {
+                main.update(cx, |tide, window, cx| tide.open_urls(urls, window, cx))?;
+            }
             anyhow::Ok(())
         })
         .detach_and_log_err(cx);
