@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="660" height="450" viewBox="0 0 220 150">
+  <defs>
+    <linearGradient id="glass" x1=".18" y1="0" x2=".65" y2="1">
+      <stop stop-color="#d0f9ff"/><stop offset=".34" stop-color="#75d6ff"/>
+      <stop offset=".62" stop-color="#218bff"/><stop offset="1" stop-color="#032fa6"/>
+    </linearGradient>
+    <linearGradient id="crest" x1=".5" y1="0" x2=".65" y2="1">
+      <stop stop-color="#82f7ff"/><stop offset=".3" stop-color="#14b6ff"/><stop offset="1" stop-color="#0031cd"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2=".15" y2="1">
+      <stop stop-color="#319dff"/><stop offset=".52" stop-color="#015af4"/><stop offset="1" stop-color="#062080"/>
+    </linearGradient>
+    <linearGradient id="deep" x1=".44" y1="0" x2=".6" y2="1">
+      <stop stop-color="#1162fe"/><stop offset=".63" stop-color="#00249e"/><stop offset="1" stop-color="#009aff"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".28" y1="0" x2=".5" y2="1">
+      <stop stop-color="white"/><stop offset=".25" stop-color="#e0fbff" stop-opacity=".45"/>
+      <stop offset=".6" stop-color="#80edff" stop-opacity=".2"/><stop offset="1" stop-color="#5cdbff"/>
+    </linearGradient>
+    <radialGradient id="spark" cx="30%" cy="20%" r="82%">
+      <stop stop-color="white"/><stop offset=".3" stop-color="#bcefff" stop-opacity=".36"/>
+      <stop offset=".8" stop-color="#075aff" stop-opacity=".32"/><stop offset="1" stop-color="#55ccff"/>
+    </radialGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#09a4ff" stop-opacity=".56"/><stop offset="1" stop-color="#009dff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#001f76" stop-opacity=".7"/><stop offset="1" stop-color="#0033c9" stop-opacity="0"/>
+    </radialGradient>
+    <path id="tile" d="M110 12 C135 12 147 12 155 21 S163 40 163 65 S163 102 155 110 S135 118 110 118 S73 118 65 110 S57 90 57 65 S57 29 65 21 S85 12 110 12Z"/>
+    <clipPath id="mask"><use xlink:href="#tile"/></clipPath>
+    <path id="arrow" d="M110 37V86 M89 65L110 86 131 65" fill="none" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+    <filter id="blur" x="-60%" y="-50%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <ellipse cx="110" cy="80" rx="109" ry="70" fill="url(#halo)" opacity=".55"/>
+  <ellipse cx="110" cy="123" rx="89" ry="24" fill="url(#halo)"/>
+  <ellipse cx="110" cy="123" rx="61" ry="9" fill="url(#shade)"/>
+  <g stroke="#62cfff" fill="none" stroke-width=".8">
+    <ellipse cx="110" cy="122" rx="75" ry="12" opacity=".45"/>
+    <ellipse cx="110" cy="122" rx="97" ry="19" opacity=".2"/>
+  </g>
+  <g fill="url(#spark)" stroke="url(#edge)" stroke-width=".7">
+    <circle cx="32" cy="77" r="6"/><circle cx="46" cy="51" r="2.8"/>
+    <circle cx="183" cy="44" r="7"/><circle cx="194" cy="72" r="2.5"/><circle cx="178" cy="94" r="4"/>
+  </g>
+  <g clip-path="url(#mask)">
+    <use xlink:href="#tile" fill="url(#glass)"/>
+    <path d="M53 56 C90 28 110 82 169 44 V125H53Z" fill="url(#crest)" stroke="#d9ffff" stroke-width="1.5"/>
+    <path d="M53 65 C90 94 130 40 168 67 V125H53Z" fill="url(#blue)" stroke="#87f3ff" stroke-width="1.5"/>
+    <path d="M53 86 C86 59 120 117 168 75 V125H53Z" fill="url(#deep)" stroke="#84dfff" stroke-width="1.5"/>
+    <use xlink:href="#tile" fill="none" stroke="url(#edge)" stroke-width="10" filter="url(#blur)"/>
+    <use xlink:href="#tile" fill="none" stroke="url(#edge)" stroke-width="3"/>
+    <use xlink:href="#arrow" transform="translate(0 3)" stroke="#00249b" opacity=".68" filter="url(#blur)"/>
+    <use xlink:href="#arrow" transform="translate(0 1.5)" stroke="#bceaff"/>
+    <use xlink:href="#arrow" stroke="white"/>
+  </g>
+</svg>
