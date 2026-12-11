@@ -15,8 +15,8 @@ Builds are signed ad hoc until a Developer ID is configured: the first time, mac
 
 | Action | How |
 | --- | --- |
-| Add magnet | Copy a magnet link, press **⌘V** |
-| Add .torrent | **⌘O**, or drag files onto the window |
+| Add magnet | Click a magnet link in your browser, or copy one and press **⌘V** |
+| Add .torrent | Double-click it in Finder, drop it on the window or the Dock icon, or **⌘O** |
 | Pause / resume / reveal | Hover a row |
 | Remove | ✕ — **⌥-click** also deletes the files |
 

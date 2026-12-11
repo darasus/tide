@@ -50,6 +50,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
       <key>CFBundleTypeExtensions</key><array><string>torrent</string></array>
     </dict>
   </array>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>Magnet link</string>
+      <key>CFBundleURLSchemes</key><array><string>magnet</string></array>
+    </dict>
+  </array>
 </dict>
 </plist>
 PLIST

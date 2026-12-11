@@ -206,11 +206,41 @@ impl Tide {
         this
     }
 
+    /// URLs macOS asks Tide to open: `file://` URLs of `.torrent` files double-clicked in Finder
+    /// or dropped on the Dock icon, and `magnet:` links clicked in a browser. Brings the window
+    /// forward so the user sees the torrent arrive.
+    pub(crate) fn open_urls(
+        &mut self,
+        urls: Vec<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let inputs = urls
+            .into_iter()
+            .filter_map(|u| {
+                if !u.starts_with("file:") {
+                    return Some(u);
+                }
+                let path = reqwest::Url::parse(&u).ok()?.to_file_path().ok();
+                if path.is_none() {
+                    log::warn!("can't open {u}");
+                }
+                Some(path?.to_string_lossy().into_owned())
+            })
+            .collect();
+        self.add_inputs(inputs, cx);
+        window.activate_window();
+        cx.activate(true);
+    }
+
     /// Magnet links / URLs / .torrent paths, e.g. from the command line.
     fn add_inputs(&mut self, inputs: Vec<String>, cx: &mut Context<Self>) {
         let (links, files): (Vec<_>, Vec<_>) = inputs
             .into_iter()
             .partition(|s| s.starts_with("magnet:") || s.starts_with("http"));
+        if !links.is_empty() {
+            self.toast("Resolving…", false, cx);
+        }
         for link in links {
             let job = self
                 .engine
