@@ -1,5 +1,7 @@
 mod engine;
 mod glass;
+mod prefs;
+mod settings;
 mod ui;
 mod update;
 
@@ -14,19 +16,31 @@ fn main() {
         .skip(1)
         .filter(|a| !a.starts_with("-psn_"))
         .collect();
-    let engine = engine::Engine::start().expect("failed to start the torrent engine");
+    let settings = settings::Settings::load();
+    let engine = engine::Engine::start(&settings).expect("failed to start the torrent engine");
 
     gpui_platform::application().run(move |cx: &mut App| {
+        cx.set_global(settings::Store(settings.clone()));
+        let limits_engine = engine.clone();
+        cx.observe_global::<settings::Store>(move |cx| {
+            let s = settings::Settings::get(cx);
+            limits_engine.set_limits(s.download_limit, s.upload_limit);
+        })
+        .detach();
+
         cx.bind_keys([
+            KeyBinding::new("cmd-,", ui::OpenSettings, None),
             KeyBinding::new("cmd-v", ui::PasteMagnet, None),
             KeyBinding::new("cmd-o", ui::OpenTorrent, None),
             KeyBinding::new("cmd-q", ui::Quit, None),
         ]);
         cx.on_action(|_: &ui::Quit, cx| cx.quit());
+        cx.on_action(|_: &ui::OpenSettings, cx| prefs::open(cx));
         cx.set_menus(vec![
             Menu {
                 name: "Tide".into(),
                 items: vec![
+                    MenuItem::action("Settings…", ui::OpenSettings),
                     MenuItem::action("Check for Updates…", ui::CheckForUpdates),
                     MenuItem::separator(),
                     MenuItem::action("Quit Tide", ui::Quit),
@@ -42,12 +56,11 @@ fn main() {
                 disabled: false,
             },
         ]);
-        cx.on_window_closed(|cx, _| cx.quit()).detach();
 
         let engine = engine.clone();
         let initial = initial.clone();
         let bounds = Bounds::centered(None, size(px(640.), px(560.)), cx);
-        cx.open_window(
+        let opening = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
@@ -65,7 +78,34 @@ fn main() {
                 }
                 cx.new(|cx| ui::Tide::new(engine, initial, window, cx))
             },
-        )
+        );
+        cx.spawn(async move |cx| {
+            let main = opening.await?;
+            cx.update(|cx| {
+                // Closing the main window quits; closing Settings doesn't.
+                let main_id = main.window_id();
+                cx.on_window_closed(move |cx, id| {
+                    if id == main_id {
+                        cx.quit();
+                    }
+                })
+                .detach();
+                // App-level so it works from the menu and from Settings too; progress and
+                // results show in the main window.
+                cx.on_action(move |_: &ui::CheckForUpdates, cx| {
+                    // Deferred: from the menu this runs while GPUI is still updating the main
+                    // window, which can't be updated again until that finishes.
+                    cx.defer(move |cx| {
+                        if let Err(e) =
+                            main.update(cx, |tide, _, cx| tide.check_for_updates(true, cx))
+                        {
+                            log::error!("couldn't start an update check: {e:#}");
+                        }
+                    });
+                });
+            });
+            anyhow::Ok(())
+        })
         .detach_and_log_err(cx);
 
         cx.activate(true);

@@ -1,4 +1,4 @@
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Duration};
 
 use gpui::{
     BoxShadow, ClickEvent, Context, ExternalPaths, FocusHandle, FontWeight, Hsla, MouseButton,
@@ -8,30 +8,40 @@ use gpui::{
 
 use crate::{
     engine::{Engine, Status, Torrent},
+    settings::Settings,
     update,
 };
 
-actions!(tide, [PasteMagnet, OpenTorrent, CheckForUpdates, Quit]);
+actions!(
+    tide,
+    [
+        PasteMagnet,
+        OpenTorrent,
+        OpenSettings,
+        CheckForUpdates,
+        Quit
+    ]
+);
 
 const UPDATE_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
 // ── Theme ────────────────────────────────────────────────────────────────────
 
-struct Theme {
-    text: Hsla,
-    sub: Hsla,
-    faint: Hsla,
-    card_top: Hsla,
-    card_bottom: Hsla,
-    card_border: Hsla,
-    track: Hsla,
-    button: Hsla,
-    button_hover: Hsla,
-    shadow: Hsla,
+pub(crate) struct Theme {
+    pub(crate) text: Hsla,
+    pub(crate) sub: Hsla,
+    pub(crate) faint: Hsla,
+    pub(crate) card_top: Hsla,
+    pub(crate) card_bottom: Hsla,
+    pub(crate) card_border: Hsla,
+    pub(crate) track: Hsla,
+    pub(crate) button: Hsla,
+    pub(crate) button_hover: Hsla,
+    pub(crate) shadow: Hsla,
 }
 
 impl Theme {
-    fn for_window(window: &Window) -> Self {
+    pub(crate) fn for_window(window: &Window) -> Self {
         let dark = matches!(
             window.appearance(),
             WindowAppearance::Dark | WindowAppearance::VibrantDark
@@ -66,7 +76,7 @@ impl Theme {
     }
 }
 
-fn accent(status: Status) -> (Hsla, Hsla) {
+pub(crate) fn accent(status: Status) -> (Hsla, Hsla) {
     match status {
         Status::Downloading | Status::Starting => (
             hsla(214. / 360., 1., 0.58, 1.),
@@ -92,6 +102,8 @@ pub struct Tide {
     focus: FocusHandle,
     toast: Option<(SharedString, bool)>,
     toast_epoch: u64,
+    /// Torrents that were downloading at the last poll, to catch the moment one finishes.
+    downloading: HashSet<usize>,
     /// Where Tide is installed, when it runs from an app bundle it can update.
     bundle: Option<PathBuf>,
     checking: bool,
@@ -120,6 +132,7 @@ impl Tide {
                     .await;
                 let alive = this.update(cx, |this, cx| {
                     this.torrents = this.engine.snapshot();
+                    this.pause_finished(cx);
                     cx.notify();
                 });
                 if alive.is_err() {
@@ -136,7 +149,11 @@ impl Tide {
                 loop {
                     cx.background_executor().timer(wait).await;
                     wait = UPDATE_EVERY;
-                    let alive = this.update(cx, |this, cx| this.check_for_updates(false, cx));
+                    let alive = this.update(cx, |this, cx| {
+                        if Settings::get(cx).auto_update {
+                            this.check_for_updates(false, cx)
+                        }
+                    });
                     if alive.is_err() {
                         break;
                     }
@@ -151,6 +168,7 @@ impl Tide {
             focus,
             toast: None,
             toast_epoch: 0,
+            downloading: HashSet::new(),
             bundle,
             checking: false,
             update_ready: None,
@@ -165,7 +183,9 @@ impl Tide {
             .into_iter()
             .partition(|s| s.starts_with("magnet:") || s.starts_with("http"));
         for link in links {
-            let job = self.engine.add_magnet(link);
+            let job = self
+                .engine
+                .add_magnet(link, Settings::get(cx).download_dir.clone());
             self.track(job, cx);
         }
         if !files.is_empty() {
@@ -208,7 +228,25 @@ impl Tide {
 
     /// `manual` checks come from the menu and report every outcome; background ones stay quiet
     /// unless an update was installed.
-    fn check_for_updates(&mut self, manual: bool, cx: &mut Context<Self>) {
+    /// With "Keep seeding" off, pauses each torrent the moment it finishes downloading. Only at
+    /// that moment, so resuming one by hand to seed it still works.
+    fn pause_finished(&mut self, cx: &mut Context<Self>) {
+        if !Settings::get(cx).keep_seeding {
+            for t in &self.torrents {
+                if t.status == Status::Seeding && self.downloading.contains(&t.id) {
+                    self.engine.pause(t.id);
+                }
+            }
+        }
+        self.downloading = self
+            .torrents
+            .iter()
+            .filter(|t| t.status == Status::Downloading)
+            .map(|t| t.id)
+            .collect();
+    }
+
+    pub(crate) fn check_for_updates(&mut self, manual: bool, cx: &mut Context<Self>) {
         if let Some(version) = &self.update_ready {
             if manual {
                 self.toast(
@@ -233,6 +271,7 @@ impl Tide {
             return;
         }
         self.checking = true;
+        log::debug!("checking for updates (manual: {manual})");
         if manual {
             self.toast("Checking for updates…", false, cx);
         }
@@ -241,6 +280,7 @@ impl Tide {
             let res = job.await.map_err(anyhow::Error::from).and_then(|r| r);
             let _ = this.update(cx, |this, cx| {
                 this.checking = false;
+                log::debug!("update check finished: {:?}", res.as_ref().map(|_| ()));
                 match res {
                     Ok(update::Outcome::Installed(version)) => {
                         this.toast(
@@ -279,7 +319,9 @@ impl Tide {
                 .is_some_and(|e| e.eq_ignore_ascii_case("torrent"))
             {
                 any = true;
-                let job = self.engine.add_file(p);
+                let job = self
+                    .engine
+                    .add_file(p, Settings::get(cx).download_dir.clone());
                 self.track(job, cx);
             }
         }
@@ -308,7 +350,9 @@ impl Tide {
         }
         self.toast("Resolving…", false, cx);
         for link in links {
-            let job = self.engine.add_magnet(link);
+            let job = self
+                .engine
+                .add_magnet(link, Settings::get(cx).download_dir.clone());
             self.track(job, cx);
         }
     }
@@ -361,9 +405,6 @@ impl Render for Tide {
             .track_focus(&self.focus)
             .on_action(cx.listener(Self::paste))
             .on_action(cx.listener(Self::open))
-            .on_action(
-                cx.listener(|this, _: &CheckForUpdates, _, cx| this.check_for_updates(true, cx)),
-            )
             .relative()
             .size_full()
             .flex()
@@ -436,7 +477,7 @@ fn header(
         )
 }
 
-fn glass_shadow(th: &Theme) -> Vec<BoxShadow> {
+pub(crate) fn glass_shadow(th: &Theme) -> Vec<BoxShadow> {
     vec![
         BoxShadow {
             color: th.shadow,
@@ -456,7 +497,7 @@ fn glass_shadow(th: &Theme) -> Vec<BoxShadow> {
     ]
 }
 
-fn pill(
+pub(crate) fn pill(
     th: &Theme,
     id: &'static str,
     label: impl Into<SharedString>,
