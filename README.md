@@ -1,22 +1,16 @@
 <p align="center">
-  <img src="assets/icon.png" width="128" height="128" alt="Tide icon">
-</p>
-
-<h1 align="center">Tide</h1>
-
-<p align="center">
-  A small, fast torrent client for macOS, with a Liquid Glass look.
+  <img src="assets/banner.svg" width="100%" alt="Tide, a small, fast torrent client for macOS: a Liquid Glass window listing four downloads">
 </p>
 
 <p align="center">
-  <a href="https://github.com/darasus/tide/releases/latest"><img src="https://img.shields.io/github/v/release/darasus/tide?label=download&color=2e86ff" alt="Latest release"></a>
+  <a href="https://github.com/darasus/tide/releases/latest"><img src="https://img.shields.io/github/v/release/darasus/tide?label=latest&color=2e86ff" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-555" alt="macOS 13 or later">
   <img src="https://img.shields.io/badge/Apple%20silicon%20%26%20Intel-555" alt="Apple silicon and Intel">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/darasus/tide?color=555" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/darasus/tide/releases/latest"><b>Download for Mac</b></a>
+  <a href="https://github.com/darasus/tide/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Mac-2e86ff?style=for-the-badge&logo=apple&logoColor=white" height="40" alt="Download for Mac"></a>
 </p>
 
 ---
@@ -138,6 +132,8 @@ You need Rust (stable) and the Xcode command line tools.
 You can pass magnet links or `.torrent` paths on the command line: `Tide.app/Contents/MacOS/Tide <magnet-or-path>…`. Set `TIDE_NO_UPDATE=1` to skip the automatic update check.
 
 The app icon is drawn in code by `scripts/icon.swift`. After changing it, run `./scripts/icon.sh` to regenerate `assets/icon.png` and `assets/Tide.icns`.
+
+The banner at the top of this README is drawn by `scripts/banner.py` from the icon and the app's dark-theme colours. Run `python3 scripts/banner.py` to regenerate `assets/banner.svg`.
 </details>
 
 <details>
