@@ -1,8 +1,8 @@
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Duration};
 
 use gpui::{
-    BoxShadow, ClickEvent, Context, ExternalPaths, FocusHandle, FontWeight, Hsla, MouseButton,
-    PathPromptOptions, SharedString, Window, WindowAppearance, actions, div, hsla,
+    BoxShadow, ClickEvent, Context, ExternalPaths, FocusHandle, FontWeight, Global, Hsla,
+    MouseButton, PathPromptOptions, SharedString, Window, WindowAppearance, actions, div, hsla,
     linear_color_stop, linear_gradient, point, prelude::*, px, relative,
 };
 
@@ -91,6 +91,35 @@ pub(crate) fn accent(status: Status) -> (Hsla, Hsla) {
             hsla(2. / 360., 0.85, 0.58, 1.),
             hsla(22. / 360., 0.9, 0.6, 1.),
         ),
+    }
+}
+
+// ── Updates ──────────────────────────────────────────────────────────────────
+
+/// The state of the last update check, shown in Settings' Updates card.
+#[derive(Clone, Default)]
+pub enum UpdateStatus {
+    #[default]
+    Idle,
+    Checking,
+    UpToDate,
+    /// Installed over the running app, waiting for a restart.
+    Ready(semver::Version),
+    Failed(SharedString),
+    /// Not running from an installed release (e.g. `cargo run`, or straight from the DMG).
+    Unavailable,
+}
+
+impl Global for UpdateStatus {}
+
+impl UpdateStatus {
+    pub fn get(cx: &gpui::App) -> &Self {
+        cx.try_global::<Self>().unwrap_or(&Self::Idle)
+    }
+
+    fn set(self, cx: &mut gpui::App) {
+        cx.set_global(self);
+        cx.refresh_windows();
     }
 }
 
@@ -246,6 +275,8 @@ impl Tide {
             .collect();
     }
 
+    /// Checks for and installs an update. Progress and results show in Settings; the main window
+    /// only announces an update that is ready to restart into.
     pub(crate) fn check_for_updates(&mut self, manual: bool, cx: &mut Context<Self>) {
         if let Some(version) = &self.update_ready {
             if manual {
@@ -259,11 +290,7 @@ impl Tide {
         }
         let Some(bundle) = self.bundle.clone() else {
             if manual {
-                self.toast(
-                    "Updates work only in Tide installed from a release",
-                    true,
-                    cx,
-                );
+                UpdateStatus::Unavailable.set(cx);
             }
             return;
         };
@@ -272,9 +299,7 @@ impl Tide {
         }
         self.checking = true;
         log::debug!("checking for updates (manual: {manual})");
-        if manual {
-            self.toast("Checking for updates…", false, cx);
-        }
+        UpdateStatus::Checking.set(cx);
         let job = self.engine.spawn(update::check_and_install(bundle));
         cx.spawn(async move |this, cx| {
             let res = job.await.map_err(anyhow::Error::from).and_then(|r| r);
@@ -288,16 +313,14 @@ impl Tide {
                             false,
                             cx,
                         );
+                        UpdateStatus::Ready(version.clone()).set(cx);
                         this.update_ready = Some(version);
                     }
-                    Ok(update::Outcome::UpToDate) if manual => this.toast(
-                        format!("Tide {} is the latest version", update::current_version()),
-                        false,
-                        cx,
-                    ),
-                    Ok(update::Outcome::UpToDate) => {}
-                    Err(e) if manual => this.toast(format!("Update failed: {e:#}"), true, cx),
-                    Err(e) => log::warn!("update check failed: {e:#}"),
+                    Ok(update::Outcome::UpToDate) => UpdateStatus::UpToDate.set(cx),
+                    Err(e) => {
+                        log::warn!("update check failed: {e:#}");
+                        UpdateStatus::Failed(format!("{e:#}").into()).set(cx);
+                    }
                 }
             });
         })

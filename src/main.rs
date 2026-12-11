@@ -90,9 +90,10 @@ fn main() {
                     }
                 })
                 .detach();
-                // App-level so it works from the menu and from Settings too; progress and
-                // results show in the main window.
+                // App-level so it works from the menu and from Settings too. Progress and results
+                // show in Settings, so the menu item opens it.
                 cx.on_action(move |_: &ui::CheckForUpdates, cx| {
+                    prefs::open(cx);
                     // Deferred: from the menu this runs while GPUI is still updating the main
                     // window, which can't be updated again until that finishes.
                     cx.defer(move |cx| {
