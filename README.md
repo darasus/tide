@@ -38,7 +38,13 @@ Needs Rust (stable) and Xcode command line tools.
 
 Bump `version` in `Cargo.toml`, commit, tag `vX.Y.Z` and push the tag. The release workflow builds Apple silicon and Intel apps, packages each as a `.dmg` and `.zip`, and publishes them to GitHub Releases.
 
-To sign and notarize, add `MAC_CSC_LINK` (base64 Developer ID Application `.p12`), `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID` as repository secrets. Without them the app is signed ad hoc.
+To sign and notarize, export your Developer ID Application certificate from Keychain Access as a `.p12`, then run:
+
+```sh
+./scripts/setup-signing.sh path/to/DeveloperID.p12
+```
+
+It checks the certificate and your Apple ID with Apple, then stores `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID` as repository secrets. Without them the app is signed ad hoc, and macOS blocks it until it is allowed in System Settings → Privacy & Security.
 
 ## License
 
