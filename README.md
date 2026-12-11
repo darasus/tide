@@ -24,7 +24,21 @@ You can also pass magnets or `.torrent` paths on the command line: `Tide.app/Con
 
 ### Updates
 
-Tide checks GitHub for a new release shortly after launch and every 6 hours, or on demand from **Tide → Check for Updates…**. It installs a new version only if it is signed with the project's Developer ID, then shows **Restart to update**. Set `TIDE_NO_UPDATE=1` to turn the automatic check off.
+### Settings
+
+**Tide → Settings…** (⌘,) holds:
+
+- **Save to**: the folder new downloads go to (default `~/Downloads`).
+- **Speed limits**: cap download and upload speed. Changes apply immediately.
+- **Keep seeding when done**: turn off to pause each torrent as soon as it finishes.
+- **Accept incoming connections**: listen for peers on a fixed port and ask the router to forward it (UPnP). Applies on the next launch.
+- **Check for updates automatically**.
+
+Settings are saved to `~/Library/Application Support/Tide/settings.json`.
+
+### Updates
+
+Tide checks GitHub for a new release shortly after launch and every 6 hours, or on demand from **Tide → Check for Updates…**. It installs a new version only if it is signed with the project's Developer ID, then shows **Restart to update**. Turn the automatic check off in Settings, or with `TIDE_NO_UPDATE=1`.
 
 ## Build
 
@@ -37,6 +51,8 @@ Needs Rust (stable) and Xcode command line tools.
 ```
 
 `gpui_platform` is built with `runtime_shaders` (no Xcode Metal Toolchain needed) and `font-kit` (required for text).
+
+The app icon is drawn by `scripts/icon.swift`; run `./scripts/icon.sh` after changing it to regenerate `assets/icon.png` and `assets/Tide.icns`.
 
 ## Releasing
 

@@ -1,13 +1,15 @@
 //! Thin wrapper around a librqbit `Session`, running on its own tokio runtime
 //! so the GPUI main thread never blocks on network or disk work.
 
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{net::Ipv6Addr, num::NonZeroU32, path::PathBuf, sync::Arc, time::Duration};
 
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 use librqbit::{
-    AddTorrent, AddTorrentOptions, Session, SessionOptions, SessionPersistenceConfig,
-    TorrentStatsState, api::TorrentIdOrHash,
+    AddTorrent, AddTorrentOptions, ListenerOptions, Session, SessionOptions,
+    SessionPersistenceConfig, TorrentStatsState, api::TorrentIdOrHash, limits::LimitsConfig,
 };
+
+use crate::settings::Settings;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
@@ -40,26 +42,52 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn start() -> Result<Arc<Self>> {
+    pub fn start(settings: &Settings) -> Result<Arc<Self>> {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .thread_name("tide-engine")
             .build()?;
 
-        let download_dir = dirs::download_dir()
-            .or_else(|| dirs::home_dir().map(|h| h.join("Downloads")))
-            .context("no downloads folder")?;
-
-        let session = rt.block_on(Session::new_with_opts(
-            download_dir,
-            SessionOptions {
-                fastresume: true,
-                persistence: Some(SessionPersistenceConfig::Json { folder: None }),
-                ..Default::default()
+        let opts = |listen: Option<ListenerOptions>| SessionOptions {
+            fastresume: true,
+            persistence: Some(SessionPersistenceConfig::Json { folder: None }),
+            listen,
+            ratelimits: LimitsConfig {
+                download_bps: settings.download_limit.and_then(NonZeroU32::new),
+                upload_bps: settings.upload_limit.and_then(NonZeroU32::new),
             },
-        ))?;
+            ..Default::default()
+        };
+        let dir = settings.download_dir.clone();
+        let session = if settings.accept_incoming {
+            let listen = ListenerOptions {
+                listen_addr: (Ipv6Addr::UNSPECIFIED, settings.port).into(),
+                enable_upnp_port_forwarding: true,
+                ..Default::default()
+            };
+            match rt.block_on(Session::new_with_opts(dir.clone(), opts(Some(listen)))) {
+                Ok(session) => session,
+                Err(e) => {
+                    // Most likely the port is taken; still work, just without incoming peers.
+                    log::warn!(
+                        "listening on port {} failed ({e:#}); continuing without",
+                        settings.port
+                    );
+                    rt.block_on(Session::new_with_opts(dir, opts(None)))?
+                }
+            }
+        } else {
+            rt.block_on(Session::new_with_opts(dir, opts(None)))?
+        };
 
         Ok(Arc::new(Self { rt, session }))
+    }
+
+    /// Applies speed limits to the running session; `None` is unlimited.
+    pub fn set_limits(&self, download: Option<u32>, upload: Option<u32>) {
+        let limits = &self.session.ratelimits;
+        limits.set_download_bps(download.and_then(NonZeroU32::new));
+        limits.set_upload_bps(upload.and_then(NonZeroU32::new));
     }
 
     /// Runs `fut` on the engine's tokio runtime (reqwest and friends need one).
@@ -71,32 +99,50 @@ impl Engine {
         self.rt.spawn(fut)
     }
 
-    pub fn add_magnet(self: &Arc<Self>, uri: String) -> tokio::task::JoinHandle<Result<()>> {
+    pub fn add_magnet(
+        self: &Arc<Self>,
+        uri: String,
+        folder: PathBuf,
+    ) -> tokio::task::JoinHandle<Result<()>> {
         let session = self.session.clone();
         self.rt.spawn(async move {
             session
-                .add_torrent(AddTorrent::from_url(uri), Some(Self::add_opts()))
+                .add_torrent(AddTorrent::from_url(uri), Some(Self::add_opts(folder)))
                 .await?;
             Ok(())
         })
     }
 
-    pub fn add_file(self: &Arc<Self>, path: PathBuf) -> tokio::task::JoinHandle<Result<()>> {
+    pub fn add_file(
+        self: &Arc<Self>,
+        path: PathBuf,
+        folder: PathBuf,
+    ) -> tokio::task::JoinHandle<Result<()>> {
         let session = self.session.clone();
         self.rt.spawn(async move {
             let bytes = tokio::fs::read(&path).await?;
             session
-                .add_torrent(AddTorrent::from_bytes(bytes), Some(Self::add_opts()))
+                .add_torrent(AddTorrent::from_bytes(bytes), Some(Self::add_opts(folder)))
                 .await?;
             Ok(())
         })
     }
 
-    fn add_opts() -> AddTorrentOptions {
+    fn add_opts(folder: PathBuf) -> AddTorrentOptions {
         AddTorrentOptions {
             overwrite: true,
+            output_folder: Some(folder.to_string_lossy().into_owned()),
             ..Default::default()
         }
+    }
+
+    pub fn pause(self: &Arc<Self>, id: usize) {
+        let session = self.session.clone();
+        self.rt.spawn(async move {
+            if let Some(handle) = session.get(TorrentIdOrHash::Id(id)) {
+                let _ = session.pause(&handle).await;
+            }
+        });
     }
 
     pub fn toggle(self: &Arc<Self>, id: usize) {
