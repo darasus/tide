@@ -11,7 +11,7 @@ use gpui::{
 use crate::{
     engine::Status,
     settings::Settings,
-    ui::{CheckForUpdates, Theme, accent, glass_shadow, pill},
+    ui::{CheckForUpdates, Theme, UpdateStatus, accent, glass_shadow, pill},
     update,
 };
 
@@ -151,21 +151,39 @@ impl Render for Prefs {
                 })),
             );
 
+        let current = update::current_version();
+        let status = UpdateStatus::get(cx).clone();
+        let checking = matches!(status, UpdateStatus::Checking);
+        let note: SharedString = match status {
+            UpdateStatus::Idle => format!("You have Tide {current}."),
+            UpdateStatus::Checking => "Checking for updates…".into(),
+            UpdateStatus::UpToDate => format!("Tide {current} is the latest version."),
+            UpdateStatus::Ready(v) => format!("Tide {v} is downloaded. Restart Tide to update."),
+            UpdateStatus::Failed(e) => format!("Couldn't check for updates: {e}"),
+            UpdateStatus::Unavailable => {
+                "Updates work only in Tide installed from a release.".into()
+            }
+        }
+        .into();
         let updates = card(&th, "Updates")
+            .child(line(&th, "Check automatically", Some(note)).child(switch(
+                &th,
+                "auto-update",
+                s.auto_update,
+                |s| s.auto_update = !s.auto_update,
+            )))
             .child(
-                line(
-                    &th,
-                    "Check automatically",
-                    Some(format!("You have Tide {}.", update::current_version()).into()),
-                )
-                .child(switch(&th, "auto-update", s.auto_update, |s| {
-                    s.auto_update = !s.auto_update
-                })),
-            )
-            .child(
-                line(&th, "", None).child(pill(&th, "check-now", "Check Now", "").on_click(
-                    |_, window, cx| window.dispatch_action(CheckForUpdates.boxed_clone(), cx),
-                )),
+                line(&th, "", None).child(
+                    pill(
+                        &th,
+                        "check-now",
+                        if checking { "Checking…" } else { "Check Now" },
+                        "",
+                    )
+                    .on_click(|_, window, cx| {
+                        window.dispatch_action(CheckForUpdates.boxed_clone(), cx)
+                    }),
+                ),
             );
 
         div()
