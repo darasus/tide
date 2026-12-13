@@ -17,7 +17,7 @@ VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
 ARGS=()
 [[ "$PROFILE" == "release" ]] && ARGS+=(--release)
 [[ -n "$TARGET" ]] && ARGS+=(--target "$TARGET")
-cargo build ${ARGS[@]+"${ARGS[@]}"}
+cargo build --locked ${ARGS[@]+"${ARGS[@]}"}
 
 OUT="target/${TARGET:+$TARGET/}$PROFILE"
 APP="$OUT/Tide.app"
@@ -25,6 +25,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$OUT/tide" "$APP/Contents/MacOS/Tide"
 cp assets/Tide.icns "$APP/Contents/Resources/Tide.icns"
+cp Privacy.txt "$APP/Contents/Resources/"
+cp LICENSE "$APP/Contents/Resources/Tide-License.txt"
+cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" "$APP/Contents/Resources/"
+python3 scripts/notices.py > "$APP/Contents/Resources/Third-Party-Notices.txt"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
