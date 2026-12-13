@@ -21,6 +21,7 @@ pub struct Settings {
     pub accept_incoming: bool,
     pub port: u16,
     pub auto_update: bool,
+    pub network_notice_seen: bool,
 }
 
 impl Default for Settings {
@@ -31,10 +32,11 @@ impl Default for Settings {
                 .unwrap_or_else(|| PathBuf::from("/tmp")),
             download_limit: None,
             upload_limit: None,
-            keep_seeding: true,
-            accept_incoming: true,
+            keep_seeding: false,
+            accept_incoming: false,
             port: random_port(),
             auto_update: true,
+            network_notice_seen: false,
         }
     }
 }
@@ -103,3 +105,34 @@ impl Settings {
 pub struct Store(pub Settings);
 
 impl Global for Store {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn upgrades_require_review_without_resetting_preferences() {
+        let old: Settings = serde_json::from_str(
+            r#"{"keep_seeding":true,"accept_incoming":true,"auto_update":false,"port":51321}"#,
+        )
+        .unwrap();
+        assert!(!old.network_notice_seen);
+        assert!(old.keep_seeding && old.accept_incoming && !old.auto_update);
+        assert_eq!(old.port, 51321);
+        let reviewed = Settings {
+            network_notice_seen: true,
+            ..old
+        };
+        let saved = serde_json::to_vec(&reviewed).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Settings>(&saved).unwrap(),
+            reviewed
+        );
+    }
+
+    #[test]
+    fn fresh_install_starts_with_incoming_and_seeding_off() {
+        let s = Settings::default();
+        assert!(!s.network_notice_seen && !s.keep_seeding && !s.accept_incoming);
+    }
+}

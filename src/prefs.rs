@@ -135,7 +135,7 @@ impl Render for Prefs {
                 line(
                     &th,
                     "Keep seeding when done",
-                    Some("Share finished downloads until you pause them.".into()),
+                    Some("Uploads can still occur during downloads.".into()),
                 )
                 .child(switch(
                     &th,
@@ -150,7 +150,7 @@ impl Render for Prefs {
                     "Accept incoming connections",
                     Some(
                         format!(
-                            "Ask your router to open port {}. \
+                            "Ask your router to open port {} via UPnP. \
                              Restart Tide to apply.",
                             s.port
                         )
@@ -168,7 +168,11 @@ impl Render for Prefs {
         let current = update::current_version();
         let status = UpdateStatus::get(cx).clone();
         let checking = matches!(status, UpdateStatus::Checking);
+        let blocked = checking || !s.network_notice_seen;
         let note: SharedString = match status {
+            UpdateStatus::Idle if !s.network_notice_seen => {
+                "Start Tide before checking for updates.".into()
+            }
             UpdateStatus::Idle => format!("Tide {current}"),
             UpdateStatus::Checking => "Checking for updates…".into(),
             UpdateStatus::UpToDate => format!("Tide {current} is the latest version."),
@@ -200,8 +204,8 @@ impl Render for Prefs {
                     .child(
                         button(&th, "check-now", "Check for updates")
                             .child(if checking { "Checking…" } else { "Check Now" })
-                            .when(checking, |s| s.opacity(0.55).cursor_default())
-                            .when(!checking, |s| {
+                            .when(blocked, |s| s.opacity(0.55).cursor_default())
+                            .when(!blocked, |s| {
                                 s.on_click(|_, window, cx| {
                                     window.dispatch_action(CheckForUpdates.boxed_clone(), cx)
                                 })
@@ -273,7 +277,7 @@ fn card(th: &Theme, title: &'static str, kind: Icon) -> gpui::Div {
 }
 
 /// A label (with an optional explanation under it) on the left, a control on the right.
-fn line(th: &Theme, label: &'static str, note: Option<SharedString>) -> gpui::Div {
+pub(crate) fn line(th: &Theme, label: &'static str, note: Option<SharedString>) -> gpui::Div {
     div()
         .flex()
         .items_center()
@@ -291,7 +295,7 @@ fn line(th: &Theme, label: &'static str, note: Option<SharedString>) -> gpui::Di
         )
 }
 
-fn switch(
+pub(crate) fn switch(
     th: &Theme,
     id: &'static str,
     on: bool,
