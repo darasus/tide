@@ -16,11 +16,11 @@
 ---
 
 - **Simple.** One window, one list of torrents. Paste a magnet link and it starts.
-- **Native and light.** Written in Rust, and an 8 MB download.
+- **Native and light.** Written in Rust with a native macOS interface.
 - **Glass.** A translucent window with macOS 26's Liquid Glass, or vibrancy on older macOS.
 - **Picks up where it left off.** Torrents resume after you quit Tide or restart your Mac.
-- **Updates itself.** New versions install in the background; you restart when it suits you.
-- **Signed and notarized** by Apple, so it opens like any other app. No ads, no tracking.
+- **Updates itself.** Optional automatic updates install in the background. Restart when it suits you.
+- **Signed with Developer ID and notarized by Apple.** No ads or built-in analytics.
 
 ## Install
 
@@ -30,7 +30,13 @@
 
    Not sure which you have? Open the Apple menu › **About This Mac** and look at **Chip** (Apple) or **Processor** (Intel).
 2. Open it and drag **Tide** into **Applications**.
-3. Open Tide from Applications or Spotlight.
+3. Open Tide from Applications or Spotlight. Review sharing, incoming connections and GitHub updates, then choose **Start Tide**. Upgrading from an earlier version also shows this screen once and keeps your saved settings.
+
+## Before you connect
+
+BitTorrent can expose your IP address and torrent identifiers to peers, trackers and discovery services. **Pieces can upload while downloading, even with seeding turned off.** Only download and share content you have permission to receive and redistribute.
+
+Read [Privacy and use](Privacy.txt) for network activity, local storage, deletion and contact details. The same notice is available offline under **Tide › Privacy and Use**.
 
 ## Using Tide
 
@@ -67,13 +73,13 @@ Click the gear in the toolbar or choose **Tide › Settings…** (**⌘,**).
 | --- | --- |
 | **Save to** | The folder new downloads go to. Default: `~/Downloads`. |
 | **Speed limits** | Cap download and upload speed. Takes effect immediately. |
-| **Keep seeding when done** | Keep sharing finished downloads with other people. Turn it off to pause each torrent as soon as it finishes. |
-| **Accept incoming connections** | Lets other peers connect to you, which usually makes downloads faster. Tide asks your router to open its port (UPnP). Takes effect the next time Tide opens. |
-| **Check automatically** | Look for new versions of Tide. **Check Now** checks right away. |
+| **Keep seeding when done** | Off by default on new installs. Tide requests a pause when it detects a completed transfer, including on restore. Resume a finished transfer to seed it for this session. |
+| **Accept incoming connections** | Off by default on new installs. When enabled, Tide listens for peers and asks the router to forward a port using UPnP. Restart to apply changes. |
+| **Check automatically** | Check GitHub and install signed updates automatically. **Check Now** checks right away. |
 
 ## Updates
 
-Tide looks for a new version shortly after it opens and then every 6 hours. When it finds one, it downloads and installs it in the background, then shows **Restart to update** at the top of the window. Click it when you're ready; your torrents carry on after the restart.
+With automatic checks enabled, Tide looks for a new version on GitHub shortly after it starts and then every 6 hours. When it finds one, it downloads and installs it in the background, then shows **Restart to update** at the top of the window. Click it when you're ready to restart.
 
 Tide only installs updates signed by this project's Apple Developer ID. To turn automatic checks off, switch off **Check automatically** in Settings.
 
@@ -94,7 +100,7 @@ BitTorrent works because people share what they've downloaded. Seeding means Tid
 <details>
 <summary><b>A download is stuck at 0 peers.</b></summary>
 
-Nobody sharing that torrent is reachable right now. Give it a few minutes; if it never starts, the torrent may no longer have any seeders. Keeping **Accept incoming connections** on helps Tide reach more peers.
+Nobody sharing that torrent is reachable right now. Give it a few minutes; if it never starts, the torrent may no longer have any seeders. Turning **Accept incoming connections** on helps Tide reach more peers.
 </details>
 
 <details>
@@ -104,14 +110,15 @@ Quit Tide and drag it from Applications to the Trash. To remove its settings and
 
 - `~/Library/Application Support/Tide`
 - `~/Library/Application Support/com.rqbit.session`
+- `~/Library/Caches/com.rqbit.dht`
 
-Your downloaded files are not touched.
+Check whether other rqbit apps share these folders first. Downloads stored elsewhere are unaffected.
 </details>
 
 <details>
 <summary><b>Is this legal?</b></summary>
 
-BitTorrent itself is legal and is widely used for Linux distributions, open datasets and free films such as Blender's open movies. Downloading copyrighted material you don't have the rights to is not. Tide is a tool: what you download is up to you.
+Check the source, license and laws that apply where you live. Use authorized torrents, such as a Linux distribution shared by its publisher. Permission to watch or download a work may not include permission to upload it.
 </details>
 
 ## For developers
@@ -121,7 +128,7 @@ Tide is built with [GPUI](https://github.com/zed-industries/gpui), the UI framew
 <details>
 <summary><b>Build from source</b></summary>
 
-You need Rust (stable) and the Xcode command line tools.
+You need Rust (stable), Python 3.9 or later and the Xcode command line tools.
 
 ```bash
 ./scripts/bundle.sh          # release build → target/release/Tide.app
@@ -156,4 +163,6 @@ It checks the certificate and your Apple ID with Apple, then stores `MAC_CSC_LIN
 
 ## License
 
-[MIT](LICENSE)
+Tide is available under the [MIT license](LICENSE). Its dependencies have their own
+[licenses](scripts/licenses/README.md). Each app bundle includes **Tide › Third-Party Notices**
+with the source of option-ext, plus **Tide › Rust Library Notices**.

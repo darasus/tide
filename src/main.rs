@@ -1,6 +1,7 @@
 mod design;
 mod engine;
 mod glass;
+mod launch;
 mod prefs;
 mod settings;
 mod ui;
@@ -18,17 +19,12 @@ fn main() {
         .filter(|a| !a.starts_with("-psn_"))
         .collect();
     let settings = settings::Settings::load();
-    let engine = engine::Engine::start(&settings).expect("failed to start the torrent engine");
 
     gpui_platform::application().run(move |cx: &mut App| {
-        cx.set_global(settings::Store(settings.clone()));
-        let limits_engine = engine.clone();
-        cx.observe_global::<settings::Store>(move |cx| {
-            let s = settings::Settings::get(cx);
-            limits_engine.set_limits(s.download_limit, s.upload_limit);
-        })
-        .detach();
-
+        cx.set_global(settings::Store(settings));
+        cx.on_action(|_: &launch::Privacy, cx| launch::show("Privacy.txt", cx));
+        cx.on_action(|_: &launch::Licenses, cx| launch::show("Third-Party-Notices.txt", cx));
+        cx.on_action(|_: &launch::RustLicenses, cx| launch::show("COPYRIGHT-library.html", cx));
         cx.bind_keys([
             KeyBinding::new("cmd-,", ui::OpenSettings, None),
             KeyBinding::new("cmd-v", ui::PasteMagnet, None),
@@ -44,6 +40,10 @@ fn main() {
                     MenuItem::action("Settings…", ui::OpenSettings),
                     MenuItem::action("Check for Updates…", ui::CheckForUpdates),
                     MenuItem::separator(),
+                    MenuItem::action("Privacy and Use", launch::Privacy),
+                    MenuItem::action("Third-Party Notices", launch::Licenses),
+                    MenuItem::action("Rust Library Notices", launch::RustLicenses),
+                    MenuItem::separator(),
                     MenuItem::action("Quit Tide", ui::Quit),
                 ],
                 disabled: false,
@@ -58,8 +58,6 @@ fn main() {
             },
         ]);
 
-        let engine = engine.clone();
-        let initial = initial.clone();
         let bounds = Bounds::centered(None, size(px(700.), px(552.)), cx);
         let opening = cx.open_window(
             WindowOptions {
@@ -77,7 +75,7 @@ fn main() {
                 if std::env::var_os("TIDE_NO_GLASS").is_none() {
                     glass::apply(window);
                 }
-                cx.new(|cx| ui::Tide::new(engine, initial, window, cx))
+                cx.new(|cx| launch::Launch::new(initial, window, cx))
             },
         );
         cx.spawn(async move |cx| {
@@ -94,12 +92,15 @@ fn main() {
                 // App-level so it works from the menu and from Settings too. Progress and results
                 // show in Settings, so the menu item opens it.
                 cx.on_action(move |_: &ui::CheckForUpdates, cx| {
+                    if !settings::Settings::get(cx).network_notice_seen {
+                        return;
+                    }
                     prefs::open(cx);
                     // Deferred: from the menu this runs while GPUI is still updating the main
                     // window, which can't be updated again until that finishes.
                     cx.defer(move |cx| {
                         if let Err(e) =
-                            main.update(cx, |tide, _, cx| tide.check_for_updates(true, cx))
+                            main.update(cx, |launch, _, cx| launch.check_for_updates(cx))
                         {
                             log::error!("couldn't start an update check: {e:#}");
                         }

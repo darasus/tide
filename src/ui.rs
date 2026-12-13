@@ -69,8 +69,8 @@ pub struct Tide {
     download: Arc<Image>,
     toast: Option<(SharedString, bool)>,
     toast_epoch: u64,
-    /// Torrents that were downloading at the last poll, to catch the moment one finishes.
-    downloading: HashSet<usize>,
+    /// Finished transfers explicitly resumed by the user for this session.
+    manual_seeds: HashSet<usize>,
     /// Where Tide is installed, when it runs from an app bundle it can update.
     bundle: Option<PathBuf>,
     checking: bool,
@@ -151,7 +151,7 @@ impl Tide {
             )),
             toast: None,
             toast_epoch: 0,
-            downloading: HashSet::new(),
+            manual_seeds: HashSet::new(),
             bundle,
             checking: false,
             update_ready: None,
@@ -239,22 +239,12 @@ impl Tide {
         .detach();
     }
 
-    /// With "Keep seeding" off, pauses each torrent the moment it finishes downloading. Only at
-    /// that moment, so resuming one by hand to seed it still works.
+    /// Also cover restored transfers and downloads that finish between two polls.
     fn pause_finished(&mut self, cx: &mut Context<Self>) {
-        if !Settings::get(cx).keep_seeding {
-            for t in &self.torrents {
-                if t.status == Status::Seeding && self.downloading.contains(&t.id) {
-                    self.engine.pause(t.id);
-                }
-            }
+        let keep = Settings::get(cx).keep_seeding;
+        for id in completed_to_pause(&self.torrents, keep, &mut self.manual_seeds) {
+            self.engine.pause(id);
         }
-        self.downloading = self
-            .torrents
-            .iter()
-            .filter(|t| t.status == Status::Downloading)
-            .map(|t| t.id)
-            .collect();
     }
 
     /// Checks for and installs an update. Progress and results show in Settings; the main window
@@ -404,6 +394,23 @@ impl Tide {
         })
         .detach();
     }
+}
+
+fn completed_to_pause(torrents: &[Torrent], keep: bool, manual: &mut HashSet<usize>) -> Vec<usize> {
+    if keep {
+        manual.clear();
+        return vec![];
+    }
+    manual.retain(|id| {
+        torrents
+            .iter()
+            .any(|t| t.id == *id && matches!(t.status, Status::Seeding | Status::Starting))
+    });
+    torrents
+        .iter()
+        .filter(|t| t.status == Status::Seeding && !manual.contains(&t.id))
+        .map(|t| t.id)
+        .collect()
 }
 
 enum Operation {
@@ -1151,6 +1158,11 @@ fn row(t: &Torrent, th: &Theme, narrow: bool, cx: &mut Context<Tide>) -> Control
                     )
                     .bg(th.button)
                     .on_click(cx.listener(move |this, _, _, cx| {
+                        if paused && done {
+                            this.manual_seeds.insert(id);
+                        } else {
+                            this.manual_seeds.remove(&id);
+                        }
                         this.track(this.engine.toggle(id), Operation::Toggle, cx)
                     })),
                 )
@@ -1256,10 +1268,8 @@ fn eta_str(d: Duration) -> String {
 mod tests {
     use super::*;
 
-    #[test]
-    fn history_totals_both_directions_and_expires_old_samples() {
-        let mut rates = Rates::default();
-        let mut transfer = Torrent {
+    fn transfer() -> Torrent {
+        Torrent {
             id: 1,
             name: "test".into(),
             status: Status::Downloading,
@@ -1272,7 +1282,30 @@ mod tests {
             eta: None,
             error: None,
             path: PathBuf::new(),
+        }
+    }
+
+    #[test]
+    fn completed_transfers_pause_even_without_a_previous_download_sample() {
+        let mut item = transfer();
+        let mut manual = HashSet::new();
+        let mut poll = |status, keep, manual: &mut HashSet<usize>| {
+            item.status = status;
+            completed_to_pause(std::slice::from_ref(&item), keep, manual)
         };
+        assert_eq!(poll(Status::Seeding, false, &mut manual), [1]);
+        assert!(poll(Status::Seeding, true, &mut manual).is_empty());
+        manual.insert(1);
+        assert!(poll(Status::Starting, false, &mut manual).is_empty());
+        assert!(poll(Status::Seeding, false, &mut manual).is_empty());
+        assert!(poll(Status::Paused, false, &mut manual).is_empty());
+        assert_eq!(poll(Status::Seeding, false, &mut manual), [1]);
+    }
+
+    #[test]
+    fn history_totals_both_directions_and_expires_old_samples() {
+        let mut rates = Rates::default();
+        let mut transfer = transfer();
         rates.sample(&[transfer.clone(), transfer.clone()]);
         assert_eq!(rates.down, [20]);
         assert_eq!(rates.up, [4]);

@@ -1,0 +1,67 @@
+Tide for macOS • Privacy and use
+Version 0.1.9
+
+Before you connect
+
+Only download and share material you have permission to receive and redistribute.
+Check the source, license and any tracker rules. Avoid private information and
+unauthorized copies. Tide is a BitTorrent client. It provides no content catalog,
+tracker or anonymity service.
+
+On first launch, including the upgrade from 0.1.8, you can review your choices
+or quit before Tide starts the torrent engine or checks for updates. Start Tide
+saves that review locally. Later launches can connect immediately and resume
+active transfers. Change your choices in Tide → Settings.
+
+Who can see your activity
+
+• BitTorrent peers, trackers and discovery nodes may see your IP address, port,
+  peer or node identifiers, torrent identifiers (info hashes), transfer statistics
+  and which pieces you have. Peers can exchange metadata and file pieces.
+  An info hash may identify the content. Others can log or redistribute this
+  information and may operate anywhere in the world.
+• Peer discovery uses the distributed hash table (DHT) and local network multicast.
+  Discovery traffic can continue with an empty or paused list. Opening a torrent
+  URL can also send your request and IP address to its host. Tracker links can
+  contain private keys. Treat torrent files, links and session data as sensitive.
+• Pieces can upload while downloading even with Keep seeding when done off.
+  With it off, Tide requests a pause when it detects a completed transfer,
+  including on restore. Some data can upload before the pause takes effect.
+  Resuming a completed transfer manually allows seeding for that session.
+  Pause to stop a transfer or quit Tide to stop its network activity.
+• Accept incoming connections lets peers initiate transfers and asks your router
+  to forward a port using UPnP. Restart after changing this in Settings. Turning
+  it off still allows outgoing peer connections, uploads and discovery traffic.
+
+Updates and diagnostics
+
+Tide has no account requirement, advertising or built-in analytics. The app
+does not send your torrent list or files to the maintainer. With automatic
+checks on, installed copies contact GitHub shortly after startup and then about
+every six hours. Check Now requests an update manually. A check sends your IP
+address and Tide version. Downloads also identify your Mac's CPU architecture
+through the requested file name. Tide verifies the app's signature before
+installing an update. Switch off Check automatically to stop future automatic
+checks. GitHub and its delivery providers process requests under their own terms.
+https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
+
+What stays on your Mac
+
+Tide saves settings, paths and review status in ~/Library/Application Support/Tide.
+Its engine stores torrent metadata, trackers, progress and resume data in
+~/Library/Application Support/com.rqbit.session and may cache DHT node addresses
+and identifiers in ~/Library/Caches/com.rqbit.dht. These can persist after you
+quit. Logs and diagnostics may contain file names, URLs or network addresses.
+
+Remove a transfer to forget it in Tide. Its files stay in the download folder
+unless you Option-click Remove and confirm deletion. To clear local app data,
+quit Tide first and remove the three folders above. Check whether another rqbit
+app uses those folders before deleting them. Saved .torrent files, downloads,
+system logs, backups and records kept by other network participants are separate.
+
+Contact
+
+Tide is maintained by Ilya Daraseliya (https://github.com/darasus).
+For a general question or to request a private contact channel, use
+https://github.com/darasus/tide/issues. Issues are public. Keep personal details,
+torrent links, logs and other sensitive information out of public reports.
