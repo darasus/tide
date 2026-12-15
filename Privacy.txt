@@ -28,7 +28,9 @@ Who can see your activity
   With it off, Tide requests a pause when it detects a completed transfer,
   including on restore. Some data can upload before the pause takes effect.
   Resuming a completed transfer manually allows seeding for that session.
-  Pause to stop a transfer or quit Tide to stop its network activity.
+  Closing the main window leaves transfers and discovery running in the
+  background. Pause to stop a transfer or quit Tide (⌘Q) to stop its network
+  activity.
 • Accept incoming connections lets peers initiate transfers and asks your router
   to forward a port using UPnP. Restart after changing this in Settings. Turning
   it off still allows outgoing peer connections, uploads and discovery traffic.

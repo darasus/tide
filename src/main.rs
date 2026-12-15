@@ -80,6 +80,12 @@ fn main() {
                 ..Default::default()
             },
             move |window, cx| {
+                // Keep the transfer engine and its polling tasks alive with the main window.
+                #[cfg(target_os = "macos")]
+                window.on_window_should_close(cx, |_, cx| {
+                    cx.hide();
+                    false
+                });
                 if std::env::var_os("TIDE_NO_GLASS").is_none() {
                     glass::apply(window);
                 }
@@ -89,10 +95,9 @@ fn main() {
         cx.spawn(async move |cx| {
             let main = opening.await?;
             cx.update(|cx| {
-                // Closing the main window quits; closing Settings doesn't.
-                let main_id = main.window_id();
+                #[cfg(not(target_os = "macos"))]
                 cx.on_window_closed(move |cx, id| {
-                    if id == main_id {
+                    if id == main.window_id() {
                         cx.quit();
                     }
                 })

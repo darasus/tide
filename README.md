@@ -50,6 +50,8 @@ Read [Privacy and use](Privacy.txt) for network activity, local storage, deletio
 
 If another torrent app opens `.torrent` files instead, select one in Finder, choose **File › Get Info**, pick Tide under **Open with** and click **Change All**. Magnet links go to whichever torrent app macOS picks as the default. If that isn't Tide, use **⌘V** instead.
 
+Closing the main window keeps downloads and uploads running in the background. Click Tide in the Dock to bring it back, or press **⌘Q** in Tide to quit.
+
 The graphs show total download and upload speeds over the last minute. Hover over either graph to see the peak. Choose **Downloading**, **Seeding**, or **Paused** to filter the list. The graphs always include all transfers.
 
 Each row shows progress, size, speed and peers. Use the controls on the right or press **Tab** to move between controls and **Space** to activate one.
