@@ -46,6 +46,8 @@ Read [Privacy and use](Privacy.txt) for network activity, local storage, deletio
 - Press **⌘O** or click **Open** to choose a `.torrent` file.
 - Drag `.torrent` files onto the Tide window.
 
+Closing the main window keeps downloads and uploads running in the background. Click Tide in the Dock to bring it back, or press **⌘Q** in Tide to quit.
+
 The graphs show total download and upload speeds over the last minute. Hover over either graph to see the peak. Choose **Downloading**, **Seeding**, or **Paused** to filter the list. The graphs always include all transfers.
 
 Each row shows progress, size, speed and peers. Use the controls on the right or press **Tab** to move between controls and **Space** to activate one.
