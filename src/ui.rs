@@ -508,6 +508,8 @@ impl Render for Tide {
                     .left_0()
                     .w_full()
                     .h(relative(0.35))
+                    // Otherwise the SVG's aspect ratio turns the height cap into a width cap.
+                    .max_w_full()
                     .max_h(px(260.))
                     .object_fit(ObjectFit::Fill)
                     .opacity(if empty { 0.92 } else { 0.68 }),
