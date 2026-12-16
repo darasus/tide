@@ -42,9 +42,13 @@ Read [Privacy and use](Privacy.txt) for network activity, local storage, deletio
 
 **Add a torrent** in any of these ways:
 
+- Click a magnet link in your browser.
+- Double-click a `.torrent` file in Finder, or drop it on Tide's icon in the Dock.
 - Copy a magnet link, then press **⌘V** in Tide or click **Paste Magnet**.
 - Press **⌘O** or click **Open** to choose a `.torrent` file.
 - Drag `.torrent` files onto the Tide window.
+
+If another torrent app opens `.torrent` files instead, select one in Finder, choose **File › Get Info**, pick Tide under **Open with** and click **Change All**. Magnet links go to whichever torrent app macOS picks as the default. If that isn't Tide, use **⌘V** instead.
 
 Closing the main window keeps downloads and uploads running in the background. Click Tide in the Dock to bring it back, or press **⌘Q** in Tide to quit.
 

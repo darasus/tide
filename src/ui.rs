@@ -162,7 +162,7 @@ impl Tide {
     }
 
     /// Magnet links / URLs / .torrent paths, e.g. from the command line.
-    fn add_inputs(&mut self, inputs: Vec<String>, cx: &mut Context<Self>) {
+    pub(crate) fn add_inputs(&mut self, inputs: Vec<String>, cx: &mut Context<Self>) {
         let (links, files): (Vec<_>, Vec<_>) = inputs
             .into_iter()
             .partition(|s| s.starts_with("magnet:") || s.starts_with("http"));

@@ -74,6 +74,29 @@ impl Launch {
         cx.notify();
     }
 
+    /// URLs macOS asks Tide to open: `file://` URLs of `.torrent` files double-clicked in Finder
+    /// or dropped on the Dock icon, and `magnet:` links clicked in a browser. Until the user
+    /// starts Tide they wait with the command-line inputs, so nothing connects before the review.
+    /// Brings the window forward either way.
+    pub fn open_urls(&mut self, urls: Vec<String>, window: &mut Window, cx: &mut Context<Self>) {
+        let inputs = urls.into_iter().filter_map(|u| {
+            if !u.starts_with("file:") {
+                return Some(u);
+            }
+            let path = reqwest::Url::parse(&u).ok()?.to_file_path().ok();
+            if path.is_none() {
+                log::warn!("can't open {u}");
+            }
+            Some(path?.to_string_lossy().into_owned())
+        });
+        match &self.tide {
+            Some(tide) => tide.update(cx, |tide, cx| tide.add_inputs(inputs.collect(), cx)),
+            None => self.initial.extend(inputs),
+        }
+        window.activate_window();
+        cx.activate(true);
+    }
+
     pub fn check_for_updates(&self, cx: &mut Context<Self>) {
         if let Some(tide) = &self.tide {
             tide.update(cx, |tide, cx| tide.check_for_updates(true, cx));
