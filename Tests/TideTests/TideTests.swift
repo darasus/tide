@@ -77,7 +77,7 @@ private func scratch() throws -> URL {
 }
 
 @Test func releaseMatching() throws {
-    let url = "https://github.com/darasus/tide/releases/download/v1.10.0/Tide-1.10.0-\(Updater.arch).zip"
+    let url = "https://tide.s3.eu-north-1.amazonaws.com/releases/1.10.0/Tide-1.10.0-\(Updater.arch).zip"
     let json = """
         {"tag_name":"v1.10.0","assets":[{"name":"Tide-1.10.0-\(Updater.arch).zip","browser_download_url":"\(url)","size":6134309}]}
         """
@@ -204,4 +204,34 @@ private func localFixture(_ root: URL) throws -> (URL, URL) {
     try #require(ditto.terminationStatus == 0)
     #expect(throws: TideError.self) { _ = try Updater.prepare(zip: zip, version: "2.0.0", for: running) }
     #expect(try String(contentsOf: marker, encoding: .utf8) == "original")
+}
+
+@Test func trialPersistsAndEndsAtFourteenDays() throws {
+    let dir = try scratch()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let file = dir.appendingPathComponent("trial.json")
+    let now = Date(timeIntervalSinceReferenceDate: 12345)
+    let trial = try License.trial(file: file, now: now)
+    #expect(try License.trial(file: file, now: now.addingTimeInterval(3600)) == trial)
+    #expect(trial.allowsTransfers(at: now.addingTimeInterval(14 * 86400 - 1)))
+    #expect(!trial.allowsTransfers(at: now.addingTimeInterval(14 * 86400)))
+    #expect(License.community.allowsTransfers())
+    #expect(License.activated.allowsTransfers())
+    #expect(!License.unavailable.allowsTransfers())
+    try Data("invalid".utf8).write(to: file)
+    #expect(throws: DecodingError.self) { try License.trial(file: file, now: now) }
+}
+
+@Test func activationInputAndDownloadOrigin() throws {
+    let key = "TIDE-ABCDEF01-01234567-ABCDEF01-01234567"
+    #expect(try License.normalized("  " + key.lowercased() + "\n") == key)
+    #expect(throws: TideError.self) { try License.normalized("TIDE-test") }
+    let name = "Tide-1.0.0-\(Updater.arch).zip"
+    for host in ["example.org", "tide.s3.eu-north-1.amazonaws.com.example.org"] {
+        let asset = Updater.Release.Asset(
+            name: name, browserDownloadUrl: URL(string: "https://\(host)/releases/1.0.0/\(name)")!, size: nil)
+        #expect(throws: TideError.self) {
+            try Updater.Release(tagName: "1.0.0", assets: [asset]).update(from: "0.9.9")
+        }
+    }
 }

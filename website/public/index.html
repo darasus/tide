@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="theme-color" content="#04133f">
+  <title>Tide — A lightweight BitTorrent client for macOS</title>
+  <meta name="description" content="Download Tide, an open-source BitTorrent client built for Mac. Manage magnet links and torrent files in one native window on Apple silicon and Intel.">
+  <meta property="og:title" content="Tide — Torrents, simplified.">
+  <meta property="og:description" content="A fast, lightweight BitTorrent client built for macOS. Try it free for 14 days.">
+  <link rel="icon" href="tide.png">
+  <link rel="preload" href="fjord.webp" as="image">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+  <header>
+    <a class="brand" href="#top"><img src="tide.png" width="48" height="48" alt="">Tide</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+      <a class="github" aria-label="GitHub" href="https://github.com/darasus/tide"><svg><use href="icons.svg#github"/></svg>GitHub<svg class="external"><use href="icons.svg#external"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="headline">
+      <h1 id="headline">Torrents, simplified.</h1>
+      <p>A fast, lightweight BitTorrent client built for macOS.</p>
+      <div class="purchase">
+      <a class="download" href="#download" data-download>
+        <svg><use href="icons.svg#apple"/></svg>Try free for 14 days<svg class="chevron"><use href="icons.svg#chevron"/></svg>
+      </a>
+      <button class="download buy" id="buy" disabled>Buy Tide · €9.99</button>
+      </div>
+      <div class="meta">One-time purchase <span>·</span> macOS 13+ <span>·</span> Open source</div>
+      <div id="availability" role="status"></div>
+    </section>
+
+    <section class="window" aria-label="Interactive Tide preview with sample transfers">
+      <div class="toolbar">
+        <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+        <strong>Tide</strong>
+        <button class="magnet" data-tip="Copy a magnet link, then click Paste Magnet or press ⌘V in Tide to start downloading." aria-label="Paste Magnet"><svg><use href="icons.svg#link"/></svg><span>Paste Magnet</span></button>
+        <button class="open" data-tip="Press ⌘O in Tide to open a .torrent file, or drag one onto the window." aria-label="Open"><svg><use href="icons.svg#open"/></svg><span>Open</span></button>
+        <div class="tools">
+          <button data-tip="Open your download folder from Tide’s toolbar. The default is Downloads." aria-label="Downloads folder"><svg><use href="icons.svg#folder"/></svg></button>
+          <button data-tip="Press ⌘, in Tide to change your download folder, set speed limits or adjust seeding and updates." aria-label="Settings"><svg><use href="icons.svg#settings"/></svg></button>
+        </div>
+      </div>
+      <div class="panel speeds">
+        <div class="speed">
+          <div class="arrow"><svg><use href="icons.svg#down"/></svg></div>
+          <div>Download<b id="down">24.8 MB/s</b></div>
+          <svg class="graph" viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#35b3ff" stop-opacity=".5"/><stop offset="1" stop-color="#2695ff" stop-opacity="0"/></linearGradient>
+              <path id="dl" d="M1 38C6 38 6 34 11 34C16 34 16 36 22 36C27 36 27 26 32 26C37 26 37 29 42 29C47 29 47 18 52 18C57 18 57 26 63 26C68 26 68 24 73 24C78 24 78 16 83 16C88 16 88 19 93 19C98 19 98 10 104 10C109 10 109 20 114 20C119 20 119 27 124 27C129 27 129 19 134 19C139 19 139 22 145 22C150 22 150 12 155 12C160 12 160 16 165 16C170 16 170 7 175 7C180 7 180 12 186 12C191 12 191 9 196 9"/>
+            </defs>
+            <use href="#dl" fill="url(#blue)" class="area"/>
+            <use href="#dl"/><circle cx="196" cy="9" r="3"/>
+          </svg>
+        </div>
+        <div class="speed upload">
+          <div class="arrow"><svg><use href="icons.svg#down"/></svg></div>
+          <div>Upload<b id="up">3.2 MB/s</b></div>
+          <svg class="graph" viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="green" x2="0" y2="1"><stop stop-color="#3cdeb3" stop-opacity=".45"/><stop offset="1" stop-color="#3cdeb3" stop-opacity="0"/></linearGradient>
+              <path id="ul" d="M1 40C6 40 6 35 11 35C16 35 16 38 22 38C27 38 27 28 32 28C37 28 37 33 42 33C47 33 47 30 52 30C57 30 57 23 63 23C68 23 68 26 73 26C78 26 78 19 83 19C88 19 88 25 93 25C98 25 98 30 104 30C109 30 109 23 114 23C119 23 119 28 124 28C129 28 129 21 134 21C139 21 139 15 145 15C150 15 150 20 155 20C160 20 160 12 165 12C170 12 170 18 175 18C180 18 180 22 186 22C191 22 191 15 196 15"/>
+            </defs>
+            <use href="#ul" fill="url(#green)" class="area"/>
+            <use href="#ul"/><circle cx="196" cy="15" r="3"/>
+          </svg>
+        </div>
+      </div>
+      <div class="transfers">
+        <strong>Transfers</strong><span id="count">3</span>
+        <div class="filters" role="group" aria-label="Filter sample transfers">
+          <button aria-pressed="true">All</button><button aria-pressed="false">Downloading</button><button aria-pressed="false">Seeding</button><button aria-pressed="false">Paused</button>
+        </div>
+      </div>
+      <div id="rows"></div>
+      <template id="row">
+        <div class="panel row">
+          <div class="tile"><svg><use/></svg></div>
+          <div class="file">
+            <div class="title"><b></b><span></span></div>
+            <div class="track"><div></div></div>
+            <div class="stats"></div>
+          </div>
+          <div class="actions">
+            <button class="toggle"><svg><use/></svg></button>
+            <button class="reveal" data-tip="Click the magnifying glass in Tide to reveal a transfer’s files in Finder."><svg><use href="icons.svg#search"/></svg></button>
+            <button class="remove"><svg><use href="icons.svg#close"/></svg></button>
+          </div>
+        </div>
+      </template>
+      <div class="empty" hidden><span>No transfers in this view.</span><button>Reset preview</button></div>
+      <noscript>Paste a magnet link or open a torrent file in Tide to see your transfers.</noscript>
+    </section>
+
+    <section id="features" class="content">
+      <h2>One window for every transfer.</h2>
+      <div class="features">
+        <article><svg><use href="icons.svg#link"/></svg><h3>Paste or drop</h3><p>Paste a magnet link with ⌘V or drop a .torrent file onto Tide. See progress, peers and time remaining in one list.</p></article>
+        <article><svg><use href="icons.svg#sliders"/></svg><h3>Control your bandwidth</h3><p>Watch the last minute of traffic on two live graphs. Set separate upload and download limits that take effect immediately.</p></article>
+        <article><svg><use href="icons.svg#refresh"/></svg><h3>Pick up where you left off</h3><p>Close the window to keep transfers running in the background. Quit Tide or restart your Mac and transfers resume when you reopen it.</p></article>
+      </div>
+    </section>
+
+    <section id="faq" class="content">
+      <h2>Frequently asked questions</h2>
+      <details><summary>Which version should I download?</summary><p>Open the Apple menu and choose About This Mac. If you see an Apple M-series chip, choose Apple silicon. If you see an Intel processor, choose Intel. Both require macOS 13 or later.</p></details>
+      <details><summary>How do I install and update Tide?</summary><p>Open the downloaded .dmg and drag Tide into Applications. Launch Tide, review your settings and choose Start Tide. Enable automatic updates in Settings or use Check Now to look for a signed update.</p></details>
+      <details><summary>How does the trial work?</summary><p>Try the official Mac app for 14 days without a card. Pay €9.99 once through Stripe to keep using it and get signed updates. Enter the key from your confirmation page or email in Tide → Settings. No subscription.</p></details>
+      <details><summary>Is Tide open source?</summary><p>Yes. You can build the complete app for free under the MIT license. The purchase covers the signed, notarized Mac build and in-app updates. <a href="https://github.com/darasus/tide">View the source on GitHub</a>.</p></details>
+      <details><summary>Where are my files saved?</summary><p>Tide saves files in your Downloads folder by default. Change the location in Settings under Save to, or click the magnifying glass beside any transfer to find its files in Finder.</p></details>
+      <details><summary>Who can see my BitTorrent activity?</summary><p>Peers, trackers and discovery services can see your IP address and torrent identifiers. Pieces can upload while downloading, even with seeding turned off. Only share content you have permission to redistribute. <a href="https://github.com/darasus/tide/blob/main/Privacy.txt">Read Privacy and Use</a>.</p></details>
+    </section>
+  </main>
+  <footer>
+    <a class="brand" href="#top"><img src="tide.png" width="38" height="38" alt="">Tide</a>
+    <a href="#download" data-download>Download</a>
+    <a href="https://github.com/darasus/tide/releases">Releases</a>
+    <a href="https://github.com/darasus/tide/blob/main/Privacy.txt">Privacy</a>
+    <a href="https://github.com/darasus/tide/issues">Support</a>
+  </footer>
+
+  <dialog id="download" aria-labelledby="choose">
+    <form method="dialog"><button aria-label="Close"><svg><use href="icons.svg#close"/></svg></button></form>
+    <img src="tide.png" width="72" height="72" alt="">
+    <h2 id="choose">Download Tide</h2>
+    <p>Choose your Mac’s processor. You can find it in the Apple menu under About This Mac.</p>
+    <a href="/api/trial/arm64">Apple silicon <small>M1 or later</small><svg><use href="icons.svg#download"/></svg></a>
+    <a href="/api/trial/x64">Intel <small>Intel processor</small><svg><use href="icons.svg#download"/></svg></a>
+    <p>Open the .dmg and drag Tide into Applications.</p>
+  </dialog>
+  <dialog id="receipt" aria-labelledby="receipt-title">
+    <form method="dialog"><button aria-label="Close"><svg><use href="icons.svg#close"/></svg></button></form>
+    <img src="tide.png" width="72" height="72" alt="">
+    <h2 id="receipt-title">Your Tide key</h2>
+    <p role="status"></p>
+    <code hidden></code>
+    <button id="copy" hidden>Copy key</button>
+  </dialog>
+  <dialog id="tip" aria-labelledby="tool-name">
+    <form method="dialog"><button aria-label="Close"><svg><use href="icons.svg#close"/></svg></button></form>
+    <h2 id="tool-name"></h2>
+    <p></p>
+    <a href="https://github.com/darasus/tide#using-tide">Read the Tide guide<svg><use href="icons.svg#external"/></svg></a>
+  </dialog>
+</body>
+</html>

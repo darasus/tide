@@ -1,0 +1,27 @@
+{
+  "name": "tide-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "build": "adapter-nodejs build --entrypoint server.js --route /api --static-dir public"
+  },
+  "dependencies": {
+    "@aws-amplifygen3/db-js": "1.0.0",
+    "@aws-sdk/client-s3": "3.1197.0",
+    "@aws-sdk/client-sesv2": "3.1197.0",
+    "@aws-sdk/s3-request-presigner": "3.1197.0",
+    "express": "5.3.0",
+    "pg": "8.23.1",
+    "stripe": "23.4.0"
+  },
+  "devDependencies": {
+    "@aws-amplifygen3/adapter-nodejs": "1.0.1",
+    "@electric-sql/pglite": "0.6.4"
+  },
+  "overrides": {
+    "better-auth": "1.7.32",
+    "tar": "8.2.0"
+  }
+}

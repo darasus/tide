@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/darasus/tide/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20Mac-2e86ff?style=for-the-badge&logo=apple&logoColor=white" height="40" alt="Download for Mac"></a>
+  <a href="https://itstide.com/"><img src="https://img.shields.io/badge/Download%20for%20Mac-2e86ff?style=for-the-badge&logo=apple&logoColor=white" height="40" alt="Download for Mac"></a>
 </p>
 
 ---
@@ -24,13 +24,15 @@
 
 ## Install
 
-1. Download the `.dmg` for your Mac from the [latest release](https://github.com/darasus/tide/releases/latest):
+The complete MIT source builds for free. Official store builds include a 14-day trial. A €9.99 one-time purchase covers activation and signed updates. Earlier free releases continue to work.
+
+1. Download the `.dmg` for your Mac from the [Tide website](https://itstide.com/):
    - **`arm64`** for Apple silicon (M1 and later)
    - **`x64`** for Intel
 
    Not sure which you have? Open the Apple menu › **About This Mac** and look at **Chip** (Apple) or **Processor** (Intel).
 2. Open it and drag **Tide** into **Applications**.
-3. Open Tide from Applications or Spotlight. Review sharing, incoming connections and GitHub updates, then choose **Start Tide**. Upgrading from an earlier version also shows this screen once and keeps your saved settings.
+3. Open Tide from Applications or Spotlight. Review sharing, incoming connections and updates, then choose **Start Tide**. Upgrading from an earlier version also shows this screen once and keeps your saved settings.
 
 ## Before you connect
 
@@ -81,11 +83,15 @@ Click the gear in the toolbar or choose **Tide › Settings…** (**⌘,**) to o
 | **Speed limits** | Cap download and upload speed. Takes effect immediately. |
 | **Keep seeding when done** | Off by default on new installs. Tide requests a pause when it detects a completed transfer, including on restore. Resume a finished transfer to seed it for this session. |
 | **Accept incoming connections** | Off by default on new installs. When enabled, Tide listens for peers and asks the router to forward a port using UPnP. Restart to apply changes. |
-| **Check automatically for updates** | Check GitHub at startup and every six hours, then download and verify new releases in the background. |
+| **Check automatically for updates** | On activated official builds, check Tide at startup and every six hours, then download and verify new releases in the background. |
 
-## Updates
+## Activation and updates
 
-Choose **Check for Updates** in Settings or the Tide menu. If a newer version is available, Tide downloads it immediately. You can follow the progress in Settings or above the transfer list. After verification, click **Update and Restart** to install it and reopen Tide. Automatic checks use the same flow and wait for your click to install.
+Buy the official build on the Tide site through Stripe. Save your key from the confirmation page or purchase email. Enter it under **Tide → Settings → License**. You can reinstall with the same key. The app needs an internet connection to activate and check for updates. Normal use works offline after activation. After the trial, starting the engine, adding transfers and resuming require a key. Already running transfers can finish.
+
+Source builds have no trial, activation or automatic updates. Rebuild from source to update them.
+
+On activated builds, choose **Check for Updates** in Settings or the Tide menu. If a newer version is available, Tide downloads it immediately. You can follow the progress in Settings or above the transfer list. After verification, click **Update and Restart** to install it and reopen Tide. Automatic checks use the same flow and wait for your click to install.
 
 Tide only installs updates signed by this project's Apple Developer ID. To turn automatic checks off, switch off **Check automatically for updates** in Settings.
 
@@ -150,7 +156,7 @@ To try a separate session without restoring your regular transfers, run this fro
 TIDE_ISOLATED_ROOT="$(mktemp -d)" target/debug/Tide.app/Contents/MacOS/Tide
 ```
 
-This redirects settings, the default downloads folder and session storage, and disables incoming connections, trackers, DHT, local discovery and automatic update checks. Manual checks can still query GitHub, but installation is disabled. Use local test torrents. Opening a remote URL can still contact its host.
+This redirects settings, the default downloads folder and session storage, and disables incoming connections, trackers, DHT, local discovery and automatic update checks. Store builds can still contact the activation service manually, but installation is disabled. Use local test torrents. Opening a remote URL can still contact its host.
 
 You can pass magnet links or `.torrent` paths on the command line: `Tide.app/Contents/MacOS/Tide <magnet-or-path>…`. Set `TIDE_NO_UPDATE=1` to skip the automatic update check.
 
@@ -162,17 +168,7 @@ The banner at the top of this README is drawn by `scripts/banner.py` from the ic
 <details>
 <summary><b>Releasing</b></summary>
 
-Bump `version` in `Cargo.toml`, commit, then tag `vX.Y.Z` and push the tag. The release workflow builds the Apple silicon and Intel apps, packages each as a `.dmg` and a `.zip`, and publishes them to GitHub Releases. Installed copies pick the release up through the updater.
-
-Release builds reuse the engine build cache that CI keeps warm on `main`.
-
-To sign and notarize, export your Developer ID Application certificate from Keychain Access as a `.p12`, then run:
-
-```bash
-./scripts/setup-signing.sh path/to/Certificates.p12
-```
-
-It checks the certificate and your Apple ID with Apple, then stores `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID` as repository secrets. Without them, releases are signed ad hoc, and macOS blocks the app until it is allowed in **System Settings › Privacy & Security**.
+See [AWS release instructions](aws/README.md) and [the store deployment guide](website/README.md). GitHub Actions runs checks only. The CodeBuild project publishes installers and updates to a private S3 bucket after notarization.
 </details>
 
 ## License

@@ -15,6 +15,8 @@ struct MainView: View {
                     SettingsView(store: store)
                         .onExitCommand { store.showingSettings = false }
                         .transition(reduceMotion ? .identity : .move(edge: .trailing).combined(with: .opacity))
+                } else if store.phase != .running && !store.license.allowsTransfers() {
+                    ActivationView(store: store).padding(20).panel().frame(maxWidth: 450).padding()
                 } else {
                     switch store.phase {
                     case .review: ReviewView(store: store)
@@ -27,6 +29,11 @@ struct MainView: View {
                         }.padding()
                     case .running:
                         VStack(spacing: 0) {
+                            if License.site != nil && store.license != .activated {
+                                Button(store.license.allowsTransfers() ? "Free trial · Activate Tide…" : "Trial ended · Activate Tide…") {
+                                    store.showingSettings = true
+                                }.buttonStyle(.link).padding(.bottom, 8)
+                            }
                             if store.update.showInTransfers {
                                 UpdateRow(store: store).padding(.horizontal, 22).padding(.bottom, 10)
                             }
