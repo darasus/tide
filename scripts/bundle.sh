@@ -39,7 +39,7 @@ xcrun swiftc -parse-as-library -swift-version 6 -module-name Tide \
     -sdk "$(xcrun --show-sdk-path)" -target "$ARCH-apple-macos$MACOSX_DEPLOYMENT_TARGET" \
     "${SWIFT_FLAGS[@]}" -I Sources/CTide -framework Security -liconv \
     Sources/Tide/*.swift "$OUT/libtide_engine.a" -Xlinker -dead_strip -o "$BIN"
-lipo -verify_arch "$ARCH" "$BIN"
+lipo "$BIN" -verify_arch "$ARCH"
 
 APP="$OUT/Tide.app"
 rm -rf "$APP"

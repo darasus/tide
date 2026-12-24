@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Match bundle.sh so native dependencies are reused by the tests and release builds.
+env:
+  MACOSX_DEPLOYMENT_TARGET: "13.0"
+
 jobs:
   check:
     # Intel runner on purpose: GitHub's macOS arm64 pool (macos-latest) is capacity-constrained
