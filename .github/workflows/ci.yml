@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Match bundle.sh so native dependencies are reused by the tests and release builds.
+env:
+  MACOSX_DEPLOYMENT_TARGET: "13.0"
+
 jobs:
   check:
     # Intel runner on purpose: GitHub's macOS arm64 pool (macos-latest) is capacity-constrained
@@ -21,10 +25,11 @@ jobs:
       - run: cargo clippy --locked -- -D warnings
       - run: cargo test --locked
       - run: ./scripts/bundle.sh debug
+      - run: swift test
 
   # Builds both release targets on every push to main and saves the result as the "release"
   # cache. A tag's release workflow can read caches saved on main but not ones saved by other
-  # tags, so without this every release compiled all ~850 crates from scratch, twice.
+  # tags, so without this every release compiled the engine from scratch twice.
   release-cache:
     if: github.event_name == 'push'
     runs-on: macos-26-intel

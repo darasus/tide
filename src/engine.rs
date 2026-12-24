@@ -1,12 +1,11 @@
 //! Thin wrapper around a librqbit `Session`, running on its own tokio runtime
-//! so the GPUI main thread never blocks on network or disk work.
+//! so the Swift main thread never blocks on network or disk work.
 
 use std::{
     net::Ipv6Addr,
     num::NonZeroU32,
     path::{Component, PathBuf},
     sync::Arc,
-    time::Duration,
 };
 
 use anyhow::Result;
@@ -16,9 +15,39 @@ use librqbit::{
     ValidatedTorrentMetaV1Info, api::TorrentIdOrHash, limits::LimitsConfig,
 };
 
-use crate::settings::Settings;
+use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Deserialize)]
+pub struct Config {
+    download_dir: PathBuf,
+    download_limit: Option<u32>,
+    upload_limit: Option<u32>,
+    accept_incoming: bool,
+    port: u16,
+    isolated_root: Option<PathBuf>,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "action", rename_all = "lowercase")]
+pub enum Command {
+    Add {
+        source: String,
+        folder: PathBuf,
+        remote: bool,
+    },
+    Pause {
+        id: TorrentIdOrHash,
+    },
+    Resume {
+        id: TorrentIdOrHash,
+    },
+    Remove {
+        id: TorrentIdOrHash,
+        delete: bool,
+    },
+}
+
+#[derive(Serialize)]
 pub enum Status {
     Starting,
     Downloading,
@@ -27,18 +56,16 @@ pub enum Status {
     Error,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Serialize)]
 pub struct Torrent {
-    pub id: usize,
+    pub id: String,
     pub name: String,
     pub status: Status,
-    pub progress: f32,
     pub done_bytes: u64,
     pub total_bytes: u64,
     pub down_bps: u64,
     pub up_bps: u64,
     pub peers: u32,
-    pub eta: Option<Duration>,
     pub error: Option<String>,
     pub path: PathBuf,
 }
@@ -50,7 +77,7 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn start(settings: &Settings) -> Result<Arc<Self>> {
+    pub fn start(settings: &Config) -> Result<Self> {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .thread_name("tide-engine")
@@ -58,7 +85,12 @@ impl Engine {
 
         let opts = |listen: Option<ListenerOptions>| SessionOptions {
             fastresume: true,
-            persistence: Some(SessionPersistenceConfig::Json { folder: None }),
+            persistence: Some(SessionPersistenceConfig::Json {
+                folder: settings
+                    .isolated_root
+                    .as_ref()
+                    .map(|root| root.join("session")),
+            }),
             listen,
             ratelimits: LimitsConfig {
                 download_bps: settings.download_limit.and_then(NonZeroU32::new),
@@ -67,7 +99,18 @@ impl Engine {
             ..Default::default()
         };
         let dir = settings.download_dir.clone();
-        let session = if settings.accept_incoming {
+        let isolated = settings.isolated_root.is_some();
+        let session = if isolated {
+            rt.block_on(Session::new_with_opts(
+                dir,
+                SessionOptions {
+                    dht: None,
+                    disable_trackers: true,
+                    disable_local_service_discovery: true,
+                    ..opts(None)
+                },
+            ))?
+        } else if settings.accept_incoming {
             let listen = ListenerOptions {
                 listen_addr: (Ipv6Addr::UNSPECIFIED, settings.port).into(),
                 enable_upnp_port_forwarding: true,
@@ -77,7 +120,7 @@ impl Engine {
                 Ok(session) => session,
                 Err(e) => {
                     // Most likely the port is taken; still work, just without incoming peers.
-                    log::warn!(
+                    eprintln!(
                         "listening on port {} failed ({e:#}); continuing without",
                         settings.port
                     );
@@ -88,11 +131,11 @@ impl Engine {
             rt.block_on(Session::new_with_opts(dir, opts(None)))?
         };
 
-        Ok(Arc::new(Self {
+        Ok(Self {
             rt,
             session,
             registration: Arc::default(),
-        }))
+        })
     }
 
     /// Applies speed limits to the running session; `None` is unlimited.
@@ -102,89 +145,46 @@ impl Engine {
         limits.set_upload_bps(upload.and_then(NonZeroU32::new));
     }
 
-    /// Runs `fut` on the engine's tokio runtime (reqwest and friends need one).
-    pub fn spawn<F>(&self, fut: F) -> tokio::task::JoinHandle<F::Output>
-    where
-        F: std::future::Future + Send + 'static,
-        F::Output: Send + 'static,
-    {
-        self.rt.spawn(fut)
-    }
-
-    pub fn add_magnet(
-        self: &Arc<Self>,
-        uri: String,
-        folder: PathBuf,
-    ) -> tokio::task::JoinHandle<Result<()>> {
+    pub fn submit(&self, command: Command, complete: impl FnOnce(Result<()>) + Send + 'static) {
         let session = self.session.clone();
         let registration = self.registration.clone();
-        self.rt.spawn(async move {
-            // Keep the magnet's trackers for the second add, which starts from the metadata.
-            let trackers = Magnet::parse(&uri).ok().map(|m| m.trackers);
-            add_into(
-                &session,
-                &registration,
-                AddTorrent::from_url(uri),
-                folder,
-                trackers,
-            )
-            .await
-        })
-    }
-
-    pub fn add_file(
-        self: &Arc<Self>,
-        path: PathBuf,
-        folder: PathBuf,
-    ) -> tokio::task::JoinHandle<Result<()>> {
-        let session = self.session.clone();
-        let registration = self.registration.clone();
-        self.rt.spawn(async move {
-            let bytes = tokio::fs::read(&path).await?;
-            add_into(
-                &session,
-                &registration,
-                AddTorrent::from_bytes(bytes),
-                folder,
-                None,
-            )
-            .await
-        })
-    }
-
-    pub fn pause(self: &Arc<Self>, id: usize) {
-        let session = self.session.clone();
-        self.rt.spawn(async move {
-            if let Some(handle) = session.get(TorrentIdOrHash::Id(id)) {
-                let _ = session.pause(&handle).await;
+        let job = self.rt.spawn(async move {
+            match command {
+                Command::Add {
+                    source,
+                    folder,
+                    remote,
+                } => {
+                    let (add, trackers) = if remote {
+                        let trackers = Magnet::parse(&source).ok().map(|m| m.trackers);
+                        (AddTorrent::from_url(source), trackers)
+                    } else {
+                        (AddTorrent::from_bytes(tokio::fs::read(source).await?), None)
+                    };
+                    add_into(&session, &registration, add, folder, trackers).await
+                }
+                Command::Pause { id } | Command::Resume { id } => {
+                    let handle = session
+                        .get(id)
+                        .ok_or_else(|| anyhow::anyhow!("Transfer no longer exists"))?;
+                    if matches!(command, Command::Resume { .. }) {
+                        session.unpause(&handle).await
+                    } else {
+                        session.pause(&handle).await
+                    }
+                }
+                Command::Remove { id, delete } => session.delete(id, delete).await,
             }
         });
-    }
-
-    pub fn toggle(&self, id: usize) -> tokio::task::JoinHandle<Result<()>> {
-        let session = self.session.clone();
         self.rt.spawn(async move {
-            let handle = session
-                .get(TorrentIdOrHash::Id(id))
-                .ok_or_else(|| anyhow::anyhow!("Transfer no longer exists"))?;
-            if handle.is_paused() {
-                session.unpause(&handle).await
-            } else {
-                session.pause(&handle).await
-            }
-        })
-    }
-
-    pub fn remove(&self, id: usize, delete_files: bool) -> tokio::task::JoinHandle<Result<()>> {
-        let session = self.session.clone();
-        self.rt
-            .spawn(async move { session.delete(TorrentIdOrHash::Id(id), delete_files).await })
+            complete(job.await.unwrap_or_else(|e| Err(e.into())));
+        });
     }
 
     /// Snapshot of every torrent. Cheap: reads in-memory counters only.
     pub fn snapshot(&self) -> Vec<Torrent> {
         let mut list = self.session.with_torrents(|iter| {
-            iter.map(|(id, h)| {
+            iter.map(|(_, h)| {
                 let s = h.stats();
                 let live = s.live.as_ref();
                 let status = match s.state {
@@ -194,35 +194,27 @@ impl Engine {
                     TorrentStatsState::Live if s.finished => Status::Seeding,
                     TorrentStatsState::Live => Status::Downloading,
                 };
-                let progress = if s.total_bytes == 0 {
-                    0.0
-                } else {
-                    (s.progress_bytes as f64 / s.total_bytes as f64) as f32
-                };
-                let down_bps = live.map(|l| l.download_speed.as_bytes()).unwrap_or(0);
-                let remaining = s.total_bytes.saturating_sub(s.progress_bytes);
-                let eta = (down_bps > 0 && remaining > 0)
-                    .then(|| Duration::from_secs(remaining / down_bps));
                 let name = h.name().unwrap_or_else(|| "Fetching metadata…".into());
-                Torrent {
-                    id,
-                    path: reveal_path(h),
-                    name,
-                    status,
-                    progress,
-                    done_bytes: s.progress_bytes,
-                    total_bytes: s.total_bytes,
-                    down_bps,
-                    up_bps: live.map(|l| l.upload_speed.as_bytes()).unwrap_or(0),
-                    peers: live.map(|l| l.snapshot.peer_stats.live).unwrap_or(0),
-                    eta,
-                    error: s.error.clone(),
-                }
+                (
+                    h.id(),
+                    Torrent {
+                        id: h.info_hash().as_string(),
+                        path: reveal_path(h),
+                        name,
+                        status,
+                        done_bytes: s.progress_bytes,
+                        total_bytes: s.total_bytes,
+                        down_bps: live.map(|l| l.download_speed.as_bytes()).unwrap_or(0),
+                        up_bps: live.map(|l| l.upload_speed.as_bytes()).unwrap_or(0),
+                        peers: live.map(|l| l.snapshot.peer_stats.live).unwrap_or(0),
+                        error: s.error.clone(),
+                    },
+                )
             })
             .collect::<Vec<_>>()
         });
-        list.sort_by_key(|t| std::cmp::Reverse(t.id));
-        list
+        list.sort_by_key(|t| std::cmp::Reverse(t.0));
+        list.into_iter().map(|(_, torrent)| torrent).collect()
     }
 }
 
@@ -246,7 +238,7 @@ async fn add_into(
         )
         .await?;
     let AddTorrentResponse::ListOnly(listed) = listed else {
-        return Ok(()); // already in the list
+        anyhow::bail!("This transfer is already in Tide");
     };
     let target = match own_folder(&listed.info) {
         Some(name) => folder.join(name),

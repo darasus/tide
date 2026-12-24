@@ -14,18 +14,39 @@ PROFILE="${1:-release}"
 TARGET="${2:-}"
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
 
+export MACOSX_DEPLOYMENT_TARGET=13.0
+if ! command -v cargo >/dev/null && command -v rustup >/dev/null; then
+    export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+fi
+
+case "$TARGET" in
+    "") ARCH="$(uname -m)" ;;
+    aarch64-apple-darwin) ARCH=arm64 ;;
+    x86_64-apple-darwin) ARCH=x86_64 ;;
+    *) echo "Unsupported macOS target: $TARGET" >&2; exit 1 ;;
+esac
 ARGS=()
 [[ "$PROFILE" == "release" ]] && ARGS+=(--release)
 [[ -n "$TARGET" ]] && ARGS+=(--target "$TARGET")
 cargo build --locked ${ARGS[@]+"${ARGS[@]}"}
 
 OUT="target/${TARGET:+$TARGET/}$PROFILE"
+# Link the archive explicitly so a rebuilt engine always reaches the app.
+BIN="$OUT/TideSwift"
+SWIFT_FLAGS=(-g -Onone)
+[[ "$PROFILE" == "release" ]] && SWIFT_FLAGS=(-O -whole-module-optimization)
+xcrun swiftc -parse-as-library -swift-version 6 -module-name Tide \
+    -sdk "$(xcrun --show-sdk-path)" -target "$ARCH-apple-macos$MACOSX_DEPLOYMENT_TARGET" \
+    "${SWIFT_FLAGS[@]}" -I Sources/CTide -framework Security -liconv \
+    Sources/Tide/*.swift "$OUT/libtide_engine.a" -Xlinker -dead_strip -o "$BIN"
+lipo "$BIN" -verify_arch "$ARCH"
+
 APP="$OUT/Tide.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$OUT/tide" "$APP/Contents/MacOS/Tide"
+cp "$BIN" "$APP/Contents/MacOS/Tide"
 cp assets/Tide.icns "$APP/Contents/Resources/Tide.icns"
-cp Privacy.txt "$APP/Contents/Resources/"
+cp assets/swell.svg assets/download.svg Privacy.txt "$APP/Contents/Resources/"
 cp LICENSE "$APP/Contents/Resources/Tide-License.txt"
 cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" "$APP/Contents/Resources/"
 python3 scripts/notices.py > "$APP/Contents/Resources/Third-Party-Notices.txt"
