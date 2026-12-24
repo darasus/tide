@@ -168,7 +168,7 @@ The banner at the top of this README is drawn by `scripts/banner.py` from the ic
 <details>
 <summary><b>Releasing</b></summary>
 
-See [AWS release instructions](aws/README.md) and [the store deployment guide](website/README.md). GitHub Actions runs checks only. The CodeBuild project publishes installers and updates to a private S3 bucket after notarization.
+Run **Tide release** in GitHub Actions from `main` to build both Mac versions, sign and notarize them, and publish to private S3. Pull requests and tags run checks only. See [release setup](aws/README.md) and [the store deployment guide](website/README.md).
 </details>
 
 ## License
