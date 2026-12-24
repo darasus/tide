@@ -6,7 +6,7 @@
 #   ./scripts/bundle.sh release x86_64-apple-darwin                 → target/x86_64-apple-darwin/release/Tide.app
 #
 # The bundle is signed ad hoc so Apple silicon doesn't report it as damaged. CI re-signs it
-# with a Developer ID when the signing secrets are configured (see release.yml).
+# with a Developer ID in scripts/release.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -85,5 +85,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+# Source builds omit the store entirely. The official build sets this before signing.
+if [[ -n "${TIDE_STORE:-}" ]]; then
+    [[ "$TIDE_STORE" =~ ^https://[a-zA-Z0-9.-]+$ ]] || exit 1
+    plutil -insert TideStore -string "$TIDE_STORE" "$APP/Contents/Info.plist"
+fi
 codesign --force --sign - "$APP" >/dev/null
 echo "$APP"

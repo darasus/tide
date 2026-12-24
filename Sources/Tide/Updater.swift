@@ -37,7 +37,9 @@ enum Updater {
             guard try numbers(current).lexicographicallyPrecedes(numbers(latest)) else { return nil }
             let name = "Tide-\(latest)-\(arch).zip"
             guard let asset = assets.first(where: { $0.name == name }),
-                asset.browserDownloadUrl.scheme == "https", asset.browserDownloadUrl.host == "github.com"
+                asset.browserDownloadUrl.scheme == "https",
+                asset.browserDownloadUrl.host?.hasSuffix(".s3.eu-north-1.amazonaws.com") == true,
+                asset.browserDownloadUrl.path == "/releases/\(latest)/\(name)"
             else {
                 throw TideError("The release is missing \(name).")
             }
@@ -145,16 +147,12 @@ enum Updater {
     }
 
     static func check(
-        bundle: URL?, current: String = version,
+        bundle: URL?, key: String, current: String = version,
         progress: @MainActor @Sendable (State) -> Void
     ) async throws -> Prepared? {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpAdditionalHeaders = ["User-Agent": "Tide/\(current)"]
-        let session = URLSession(configuration: configuration)
-        defer { session.finishTasksAndInvalidate() }
-        let api = URL(string: "https://api.github.com/repos/darasus/tide/releases/latest")!
-        let (data, response) = try await session.data(from: api)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw TideError("Couldn’t reach GitHub.") }
+        let data = try await License.request("updates", key: key)
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let release = try decoder.decode(Release.self, from: data)

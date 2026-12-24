@@ -27,6 +27,10 @@ final class Store: ObservableObject {
     @Published var showingSettings = false
     @Published private(set) var update: Updater.State = .idle
 
+    @Published private(set) var license = License.community
+    @Published private(set) var activating = false
+    @Published var activationError: String?
+    private var key: String?
     private var engine: Engine?
     private var queued: [Source] = []
     private var seeds = SeedPolicy()
@@ -47,10 +51,52 @@ final class Store: ObservableObject {
     }
 
     func launch() {
-        if settings.networkNoticeSeen { start() }
+        if let site = License.site {
+            do {
+                if isolatedRoot == nil { key = try ActivationKey(site: site).read() }
+                license = key == nil ? try License.trial(
+                    file: settingsURL.deletingLastPathComponent().appendingPathComponent("trial.json"), now: Date()
+                ) : .activated
+            } catch {
+                license = .unavailable
+                activationError = error.localizedDescription
+            }
+        }
+        if settings.networkNoticeSeen && license.allowsTransfers() { start() }
+    }
+
+    func activate(_ input: String) {
+        guard let site = License.site, !activating else { return }
+        activating = true
+        activationError = nil
+        Task {
+            defer { activating = false }
+            do {
+                let value = try License.normalized(input)
+                let data = try await License.request("activate", key: value)
+                guard try JSONDecoder().decode([String: Bool].self, from: data)["active"] == true else {
+                    throw License.InvalidKey()
+                }
+                if isolatedRoot == nil { try ActivationKey(site: site).save(value) }
+                key = value
+                license = .activated
+                update = .idle
+                show("Tide activated")
+                if settings.networkNoticeSeen && engine == nil { start() }
+            } catch { activationError = error.localizedDescription }
+        }
+    }
+
+    private func canTransfer() -> Bool {
+        guard license.allowsTransfers() else {
+            showingSettings = true
+            return false
+        }
+        return true
     }
 
     func start() {
+        guard canTransfer() else { return }
         guard engine == nil, phase != .starting else { return }
         phase = .starting
         Task {
@@ -105,6 +151,7 @@ final class Store: ObservableObject {
             show("Choose a .torrent file or a magnet link.", error: true)
             return
         }
+        guard canTransfer() else { return }
         showingSettings = false
         guard let engine else {
             queued += sources
@@ -132,6 +179,7 @@ final class Store: ObservableObject {
     }
 
     func perform(_ action: Action, on item: Transfer) {
+        if case .resume = action, !canTransfer() { return }
         guard let engine, busy.insert(item.id).inserted else { return }
         Task {
             defer {
@@ -179,13 +227,19 @@ final class Store: ObservableObject {
     }
 
     func checkUpdates() {
-        guard phase == .running, update.canCheck else { return }
+        guard phase == .running, update.canCheck, let key else { return }
         update = .checking
         Task {
             do {
                 let bundle = isolatedRoot == nil ? Updater.installed : nil
-                let prepared = try await Updater.check(bundle: bundle) { self.update = $0 }
+                let prepared = try await Updater.check(bundle: bundle, key: key) { self.update = $0 }
                 update = prepared.map(Updater.State.ready) ?? .current
+            } catch let error as License.InvalidKey {
+                if let site = License.site, isolatedRoot == nil { ActivationKey(site: site).remove() }
+                self.key = nil
+                license = .unavailable
+                activationError = error.localizedDescription
+                update = .failed(error.localizedDescription)
             } catch { update = .failed(error.localizedDescription) }
         }
     }

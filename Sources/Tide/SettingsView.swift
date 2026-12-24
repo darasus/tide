@@ -12,10 +12,12 @@ struct NetworkOptions: View {
             "Ask your router to forward port \(String(settings.port)) via UPnP."
                 + (review ? "" : " Restart to apply changes."),
             $settings.acceptIncoming)
-        if !review { Divider() }
-        option(
-            "Check automatically for updates", "Download signed updates from GitHub. You choose when to install.",
-            $settings.autoUpdate)
+        if License.site != nil {
+            if !review { Divider() }
+            option(
+                "Check automatically for updates", "After activation, download signed updates from Tide. You choose when to install.",
+                $settings.autoUpdate)
+        }
     }
 
     private func option(_ title: String, _ detail: String, _ value: Binding<Bool>) -> some View {
@@ -35,6 +37,9 @@ struct ReviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 15) {
+                if License.site != nil && store.license != .activated {
+                    ActivationView(store: store).padding(14).panel()
+                }
                 Text("Before you connect").font(.largeTitle.bold())
                 Text(
                     "Tide uses BitTorrent. Peers, trackers and discovery services can see your IP address and torrent identifiers. Discovery can run even when no transfers are active."
@@ -67,10 +72,22 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 44, height: 44)
                     .accessibilityHidden(true)
-                UpdateRow(store: store)
+                if store.license == .activated {
+                    UpdateRow(store: store)
+                } else {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Tide \(Updater.version)").font(.headline)
+                        Text(store.license == .community ? "Built from source" : "Activate Tide to receive signed updates.")
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
             }.padding(12).panel().frame(maxWidth: 650).padding(.horizontal, 20).padding(.top, 4)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if License.site != nil {
+                        settingsGroup("License") { ActivationView(store: store) }
+                    }
                     settingsGroup("Downloads") {
                         HStack(spacing: 12) {
                             Text("Save to")
@@ -84,7 +101,7 @@ struct SettingsView: View {
                         Divider()
                         limit("Upload limit", $store.settings.uploadLimit, [100_000, 1_000_000, 5_000_000])
                     }
-                    settingsGroup("Sharing and updates") {
+                    settingsGroup(License.site == nil ? "Sharing" : "Sharing and updates") {
                         NetworkOptions(settings: $store.settings, review: false)
                     }
                 }
@@ -115,6 +132,45 @@ struct SettingsView: View {
                 }
             }.labelsHidden().frame(width: 128)
         }
+    }
+}
+
+struct ActivationView: View {
+    @ObservedObject var store: Store
+    @State private var key = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if store.license == .activated {
+                Label("Tide is activated on this Mac", systemImage: "checkmark.seal.fill")
+                    .foregroundStyle(.green).fontWeight(.medium)
+            } else if let site = License.site {
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        if case .trial(let end) = store.license {
+                            Text(end > Date() ? "Trial ends \(end.formatted(date: .abbreviated, time: .omitted))" : "Your trial has ended")
+                                .font(.headline)
+                        } else {
+                            Text("Activate Tide").font(.headline)
+                        }
+                        Text("One payment. No subscription.").font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Link("Buy Tide · €9.99", destination: URL(string: "#buy", relativeTo: site) ?? site).buttonStyle(.bordered)
+                }
+                HStack {
+                    SecureField("Activation key", text: $key)
+                        .onSubmit { store.activate(key) }
+                    Button(store.activating ? "Activating…" : "Activate") { store.activate(key) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(key.isEmpty || store.activating)
+                }
+                if let error = store.activationError {
+                    Text(error).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .onChange(of: store.license) { _ in key = "" }
     }
 }
 

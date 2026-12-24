@@ -1,0 +1,92 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Manually started Tide release from one reviewed commit on an existing CodeBuild Mac fleet
+Parameters:
+  MacFleetArn:
+    Type: String
+  SigningSecretArn:
+    Type: String
+    Description: JSON secret in the build region with Developer ID and Apple notarization credentials
+  ReleaseBucket:
+    Type: String
+    AllowedPattern: '[a-z0-9-]+'
+  Store:
+    Type: String
+    AllowedPattern: 'https://[a-zA-Z0-9.-]+'
+  Commit:
+    Type: String
+    AllowedPattern: '[a-f0-9]{40}'
+Resources:
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: codebuild.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+                aws:SourceArn: !Sub 'arn:aws:codebuild:${AWS::Region}:${AWS::AccountId}:project/${AWS::StackName}'
+      Policies:
+        - PolicyName: TideMacRelease
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref SigningSecretArn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub 'arn:aws:s3:::${ReleaseBucket}/releases/*'
+  Build:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Ref AWS::StackName
+      ConcurrentBuildLimit: 1
+      ServiceRole: !GetAtt Role.Arn
+      TimeoutInMinutes: 120
+      Artifacts: {Type: NO_ARTIFACTS}
+      LogsConfig:
+        CloudWatchLogs: {Status: ENABLED, GroupName: !Ref Logs}
+      Environment:
+        Type: MAC_ARM
+        ComputeType: BUILD_GENERAL1_MEDIUM
+        Fleet: {FleetArn: !Ref MacFleetArn}
+        Image: aws/codebuild/macos-arm-base:26
+        EnvironmentVariables:
+          - {Name: TIDE_STORE, Value: !Ref Store}
+          - {Name: RELEASE_BUCKET, Value: !Ref ReleaseBucket}
+          - {Name: COMMIT, Value: !Ref Commit}
+          - {Name: SIGNING_SECRET, Value: !Ref SigningSecretArn}
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: |
+          version: 0.2
+          phases:
+            build:
+              commands:
+                - git clone --no-checkout https://github.com/darasus/tide.git tide
+                - cd tide
+                - git checkout --detach "$COMMIT"
+                - test "$(git rev-parse HEAD)" = "$COMMIT"
+                - git merge-base --is-ancestor HEAD origin/main
+                - python3 -m venv .build-tools
+                - .build-tools/bin/python -m pip install boto3==1.42.50
+                - export PATH="$PWD/.build-tools/bin:$PATH"
+                - command -v rustup || brew install rustup
+                - export PATH="$HOME/.cargo/bin:$PATH"
+                - rustup default stable
+                - rustup target add aarch64-apple-darwin x86_64-apple-darwin
+                - rustup component add rust-docs
+                - cargo build --locked
+                - swift test
+                - bash scripts/release.sh

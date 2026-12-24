@@ -83,6 +83,11 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
         store.checkUpdates()
     }
     @objc private func paste() {
+        // The global magnet shortcut also owns ⌘V while editing the license field.
+        if let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isEditable {
+            editor.paste(nil)
+            return
+        }
         showMain()
         store.paste()
     }
@@ -105,7 +110,7 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
     @objc private func rustNotices() { Resources.open("COPYRIGHT-library.html") }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if item.action == #selector(check) { return store.phase == .running }
+        if item.action == #selector(check) { return store.phase == .running && store.license == .activated }
         if item.action == #selector(settings) { return store.phase != .starting }
         return true
     }
@@ -125,7 +130,7 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
             withTitle: "About Tide", action: #selector(NSApp.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(.separator())
         add(app, "Settings…", #selector(settings), ",")
-        add(app, "Check for Updates…", #selector(check))
+        if License.site != nil { add(app, "Check for Updates…", #selector(check)) }
         app.addItem(.separator())
         add(app, "Privacy and Use", #selector(privacy))
         add(app, "Third-Party Notices", #selector(notices))

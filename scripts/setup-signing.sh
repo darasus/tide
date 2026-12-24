@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# Store the Apple signing and notarization secrets that release.yml reads, after checking them.
+# Store Apple credentials for the Tide CodeBuild project, after checking them.
 #
 #   ./scripts/setup-signing.sh path/to/DeveloperID.p12
 #
 # The .p12 is your "Developer ID Application" certificate with its private key: in Keychain
 # Access, open "My Certificates", right-click it, choose Export, and set a password.
 # The app-specific password comes from https://account.apple.com → Sign-In and Security.
-# Secrets are read with hidden prompts and sent straight to `gh secret set`; nothing is
+# Secrets are read with hidden prompts and sent straight to Secrets Manager; nothing is
 # written to disk except a temporary keychain that is deleted on exit.
 set -euo pipefail
 
 P12="${1:?usage: $0 path/to/DeveloperID.p12}"
 [ -f "$P12" ] || { echo "No such file: $P12" >&2; exit 1; }
-REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
+: "${AWS_REGION:?Set AWS_REGION to the CodeBuild region}"
+: "${SIGNING_SECRET:?Set SIGNING_SECRET to the name for a new AWS secret}"
 
 # Import into a throwaway keychain, as CI does, and find the Developer ID identity in it.
 TMP="$(mktemp -d)"
@@ -42,9 +43,16 @@ xcrun notarytool history --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_
   --team-id "$TEAM_ID" >/dev/null \
   || { echo "Apple rejected the Apple ID / app-specific password for team $TEAM_ID" >&2; exit 1; }
 
-base64 <"$P12" | tr -d '\n' | gh secret set MAC_CSC_LINK -R "$REPO"
-printf '%s' "$P12_PASSWORD" | gh secret set MAC_CSC_KEY_PASSWORD -R "$REPO"
-printf '%s' "$APPLE_ID" | gh secret set APPLE_ID -R "$REPO"
-printf '%s' "$APPLE_APP_SPECIFIC_PASSWORD" | gh secret set APPLE_APP_SPECIFIC_PASSWORD -R "$REPO"
-printf '%s' "$TEAM_ID" | gh secret set APPLE_TEAM_ID -R "$REPO"
-echo "Done: the next v* tag on $REPO is signed with \"$IDENTITY\" and notarized."
+[[ "$TEAM_ID" == F7V5WN6QMV ]] || { echo "Wrong signing team for Tide." >&2; exit 1; }
+export APPLE_ID APPLE_APP_SPECIFIC_PASSWORD TEAM_ID P12_PASSWORD SIGNING_SECRET AWS_REGION
+python3 - "$P12" <<'PY'
+import base64, json, os, sys
+from pathlib import Path
+import boto3
+values = dict(MAC_CSC_LINK=base64.b64encode(Path(sys.argv[1]).read_bytes()).decode(),
+              MAC_CSC_KEY_PASSWORD=os.environ["P12_PASSWORD"], APPLE_TEAM_ID=os.environ["TEAM_ID"],
+              APPLE_ID=os.environ["APPLE_ID"], APPLE_APP_SPECIFIC_PASSWORD=os.environ["APPLE_APP_SPECIFIC_PASSWORD"])
+secret = boto3.client("secretsmanager", region_name=os.environ["AWS_REGION"]).create_secret(
+    Name=os.environ["SIGNING_SECRET"], SecretString=json.dumps(values))
+print("SigningSecretArn", secret["ARN"])
+PY
