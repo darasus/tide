@@ -31,10 +31,13 @@ private func scratch() throws -> URL {
     let dir = try scratch()
     defer { try? FileManager.default.removeItem(at: dir) }
     let store = Store(isolatedRoot: dir)
+    store.showingSettings = true
     store.add([.file("/tmp/missing.torrent")])
+    #expect(!store.showingSettings)
     store.launch()
     store.checkUpdates()
-    #expect(store.phase == .review && store.pending == 0 && !store.checking)
+    #expect(store.phase == .review && store.pending == 0)
+    if case .idle = store.update {} else { Issue.record("Update check began before review") }
     #expect(!store.settings.keepSeeding && !store.settings.acceptIncoming)
     #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).isEmpty)
 }
@@ -76,12 +79,13 @@ private func scratch() throws -> URL {
 @Test func releaseMatching() throws {
     let url = "https://github.com/darasus/tide/releases/download/v1.10.0/Tide-1.10.0-\(Updater.arch).zip"
     let json = """
-        {"tag_name":"v1.10.0","assets":[{"name":"Tide-1.10.0-\(Updater.arch).zip","browser_download_url":"\(url)"}]}
+        {"tag_name":"v1.10.0","assets":[{"name":"Tide-1.10.0-\(Updater.arch).zip","browser_download_url":"\(url)","size":6134309}]}
         """
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
     let release = try decoder.decode(Updater.Release.self, from: Data(json.utf8))
     #expect(try release.update(from: "1.9.9")?.url.absoluteString == url)
+    #expect(try release.update(from: "1.9.9")?.size == 6_134_309)
     #expect(try release.update(from: "1.10.0") == nil)
     #expect(try release.update(from: "2.0.0") == nil)
     #expect(throws: TideError.self) { try Updater.Release(tagName: "v2.0.0", assets: []).update(from: "1.0.0") }
@@ -165,6 +169,21 @@ private func localFixture(_ root: URL) throws -> (URL, URL) {
     #expect(store.transfers.isEmpty && !FileManager.default.fileExists(atPath: file.path))
 }
 
+@Test func updateProgressRemainsVisibleAndPreventsDuplicateChecks() {
+    let inProgress: [Updater.State] = [
+        .downloading(version: "2.0.0", received: 10, total: nil),
+        .downloading(version: "2.0.0", received: 80, total: 100),
+        .verifying("2.0.0"), .installing, .installed,
+    ]
+    for state in inProgress {
+        #expect(state.showInTransfers)
+        #expect(!state.canCheck)
+    }
+    #expect(!Updater.State.checking.canCheck)
+    #expect(Updater.State.failed("Download failed").canCheck)
+    #expect(Updater.State.current.canCheck)
+}
+
 @Test func unsignedUpdateLeavesRunningBundleIntact() throws {
     let root = try scratch()
     defer { try? FileManager.default.removeItem(at: root) }
@@ -183,6 +202,6 @@ private func localFixture(_ root: URL) throws -> (URL, URL) {
     try ditto.run()
     ditto.waitUntilExit()
     try #require(ditto.terminationStatus == 0)
-    #expect(throws: TideError.self) { try Updater.install(zip: zip, version: "2.0.0", over: running) }
+    #expect(throws: TideError.self) { _ = try Updater.prepare(zip: zip, version: "2.0.0", for: running) }
     #expect(try String(contentsOf: marker, encoding: .utf8) == "original")
 }

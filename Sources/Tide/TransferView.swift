@@ -11,24 +11,6 @@ func bytes(_ n: UInt64) -> String {
     return value.formatted(.number.precision(.fractionLength(0...(value < 100 ? 1 : 0)))) + " " + unit
 }
 
-private struct Panel: ViewModifier {
-    @Environment(\.colorScheme) var scheme
-
-    func body(content: Content) -> some View {
-        let dark = scheme == .dark
-        let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
-        content.background {
-            shape.fill(dark ? Color(red: 0.16, green: 0.22, blue: 0.31).opacity(0.92) : .white.opacity(0.86))
-                .overlay(shape.strokeBorder(.primary.opacity(0.085)))
-                .shadow(color: .black.opacity(dark ? 0.13 : 0.06), radius: 5, y: 3)
-        }
-    }
-}
-
-extension View {
-    func panel() -> some View { modifier(Panel()) }
-}
-
 struct RateCard: View {
     let samples: [UInt64]
     let upload: Bool
@@ -37,13 +19,14 @@ struct RateCard: View {
 
     var body: some View {
         let peak = samples.max() ?? 0
-        let color = upload ? (scheme == .dark ? Color.mint : Color(red: 0, green: 0.48, blue: 0.37)) : .blue
+        let palette = TideAppearance(scheme: scheme)
+        let color = upload ? palette.upload : palette.download
         let speed = bytes(samples.last ?? 0) + "/s"
         let title = upload ? "Upload" : "Download"
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Label(title, systemImage: upload ? "arrow.up.circle.fill" : "arrow.down.circle.fill")
-                    .font(.callout.weight(.medium)).foregroundStyle(color)
+                    .font(.body.weight(.semibold)).foregroundStyle(color)
                 Spacer(minLength: 4)
                 Text(speed).font(.system(size: short ? 15 : 19, weight: .semibold, design: .rounded))
                     .monospacedDigit()
@@ -89,13 +72,15 @@ struct TransferRow: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.colorScheme) var scheme
     @State private var hovered = false
+    @State private var hoveredControl: String?
 
     private var tint: Color {
-        switch transfer.status {
-        case .paused: .secondary
-        case .seeding: scheme == .dark ? .mint : Color(red: 0, green: 0.48, blue: 0.37)
-        case .error: .red
-        default: .blue
+        let palette = TideAppearance(scheme: scheme)
+        return switch transfer.status {
+        case .paused: .primary.opacity(0.86)
+        case .seeding: palette.upload
+        case .error: palette.error
+        default: palette.download
         }
     }
 
@@ -126,13 +111,17 @@ struct TransferRow: View {
     }
 
     private var icon: (String, Color) {
-        switch URL(fileURLWithPath: transfer.path).pathExtension.lowercased() {
-        case "mov", "mp4", "mkv", "avi", "webm": ("film", .purple)
-        case "zip", "rar", "tar", "gz", "7z": ("shippingbox", .orange)
-        case "iso", "dmg": ("opticaldisc", .indigo)
-        case "mp3", "aac", "flac", "wav": ("waveform", .pink)
-        case "": ("folder", .blue)
-        default: ("doc", .teal)
+        let dark = scheme == .dark
+        let palette = TideAppearance(scheme: scheme)
+        return switch URL(fileURLWithPath: transfer.path).pathExtension.lowercased() {
+        case "mov", "mp4", "mkv", "avi", "webm":
+            ("film", dark ? Color(red: 0.86, green: 0.74, blue: 1) : Color(red: 0.37, green: 0.12, blue: 0.64))
+        case "zip", "rar", "tar", "gz", "7z":
+            ("shippingbox", dark ? Color(red: 1, green: 0.78, blue: 0.46) : Color(red: 0.5, green: 0.22, blue: 0))
+        case "iso", "dmg": ("opticaldisc", palette.download)
+        case "mp3", "aac", "flac", "wav": ("waveform", palette.error)
+        case "": ("folder", palette.download)
+        default: ("doc", palette.upload)
         }
     }
 
@@ -140,9 +129,9 @@ struct TransferRow: View {
         let paused = transfer.status == .paused
         HStack(spacing: compact ? 10 : 15) {
             if !compact {
-                Image(systemName: icon.0).font(.system(size: 19, weight: .medium)).foregroundStyle(.white)
+                Image(systemName: icon.0).font(.system(size: 19, weight: .medium)).foregroundStyle(icon.1)
                     .frame(width: 38, height: 38)
-                    .background(icon.1.gradient, in: RoundedRectangle(cornerRadius: 11))
+                    .panel(radius: 11, tint: icon.1)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 7) {
@@ -152,15 +141,10 @@ struct TransferRow: View {
                     Spacer(minLength: 4)
                     Text(status).foregroundStyle(tint).fontWeight(.medium).monospacedDigit().fixedSize()
                 }
-                GeometryReader { bar in
-                    Capsule().fill(.primary.opacity(0.10))
-                        .overlay(alignment: .leading) {
-                            Capsule().fill(tint.gradient).frame(width: bar.size.width * transfer.progress)
-                                .animation(reduceMotion ? nil : .linear(duration: 0.32), value: transfer.progress)
-                        }
-                }.frame(height: 5)
-                Text(details).font(.callout).monospacedDigit().foregroundStyle(
-                    transfer.status == .error ? .red : Color.secondary
+                ProgressBar(fraction: transfer.progress, tint: tint)
+                    .animation(reduceMotion ? nil : .linear(duration: 0.32), value: transfer.progress)
+                Text(details).font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(
+                    transfer.status == .error ? tint : Color.primary.opacity(0.84)
                 )
                 .lineLimit(compact ? 2 : 1).help(details)
             }.accessibilityElement(children: .combine)
@@ -196,8 +180,27 @@ struct TransferRow: View {
     private func control(_ label: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
-                .frame(width: 29, height: 29).contentShape(Circle())
+                .foregroundStyle(.primary.opacity(0.94))
+                .frame(width: 29, height: 29)
+                .background(.primary.opacity(hoveredControl == symbol ? 0.13 : 0), in: Circle())
+                .contentShape(Circle())
         }
-        .buttonStyle(.borderless).help(label).accessibilityLabel(label)
+        .buttonStyle(.plain)
+        .onHover { inside in hoveredControl = inside ? symbol : nil }
+        .help(label).accessibilityLabel(label)
+    }
+}
+
+struct ProgressBar: View {
+    let fraction: Double
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { bar in
+            Capsule().fill(.primary.opacity(0.16))
+                .overlay(alignment: .leading) {
+                    Capsule().fill(tint).frame(width: bar.size.width * fraction)
+                }
+        }.frame(height: 5)
     }
 }

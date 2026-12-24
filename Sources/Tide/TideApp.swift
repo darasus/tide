@@ -18,8 +18,9 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
         isolatedRoot: ProcessInfo.processInfo.environment["TIDE_ISOLATED_ROOT"]
             .map { URL(fileURLWithPath: $0, isDirectory: true) })
     private var window: NSWindow?
-    private var preferences: NSWindow?
-    private var toolbarObserver: AnyCancellable?
+    private var navigation: AnyCancellable?
+    private let backItem = NSToolbarItem.Identifier("back")
+    private let settingsItem = NSToolbarItem.Identifier("settings")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installMenus()
@@ -40,10 +41,9 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
         main.center()
         main.setFrameAutosaveName("Tide Main")
         window = main
-        toolbarObserver = store.$phase.combineLatest(store.$transfers.map(\.isEmpty))
-            .map { phase, empty in phase == .running ? (empty ? 1 : 2) : 0 }
-            .removeDuplicates()
-            .sink { [weak self] mode in self?.setToolbar(mode) }
+        navigation = store.$showingSettings.removeDuplicates().sink { [weak self] inSettings in
+            self?.updateToolbar(inSettings: inSettings)
+        }
         let args = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-psn_") }
         if !args.isEmpty { store.add(args.compactMap(Source.init)) }
         showMain()
@@ -69,16 +69,13 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
     }
 
     @objc private func settings() {
-        if preferences == nil {
-            let panel = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(store: store)))
-            panel.title = "Settings"
-            panel.styleMask = [.titled, .closable]
-            panel.isReleasedWhenClosed = false
-            panel.isRestorable = false
-            panel.center()
-            preferences = panel
-        }
-        preferences?.makeKeyAndOrderFront(nil)
+        store.showingSettings = true
+        showMain()
+    }
+
+    @objc private func showTransfers() {
+        store.showingSettings = false
+        showMain()
     }
 
     @objc private func check() {
@@ -108,7 +105,7 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
     @objc private func rustNotices() { Resources.open("COPYRIGHT-library.html") }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if item.action == #selector(check) { return store.phase == .running && !store.checking }
+        if item.action == #selector(check) { return store.phase == .running }
         if item.action == #selector(settings) { return store.phase != .starting }
         return true
     }
@@ -139,39 +136,28 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
         let file = menu("File")
         add(file, "Open Torrent…", #selector(open), "o")
         add(file, "Paste Magnet Link", #selector(paste), "v")
+        add(file, "Open Download Folder", #selector(downloads))
         file.addItem(.separator())
         file.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         let windows = menu("Window")
         windows.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windows.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
-        add(windows, "Show Transfers", #selector(showMain), "1")
+        add(windows, "Show Transfers", #selector(showTransfers), "1")
         NSApp.windowsMenu = windows
         NSApp.mainMenu = bar
     }
 
-    private var tools: [(String, String, Selector)] = []
-    private func setToolbar(_ mode: Int) {
-        tools.removeAll()
-        if mode == 2 {
-            tools += [
-                ("Paste Magnet  ⌘V", "link", #selector(paste)), ("Open Torrent  ⌘O", "doc.badge.plus", #selector(open)),
-            ]
-        }
-        if mode > 0 {
-            tools += [
-                ("Open Download Folder", "folder", #selector(downloads)),
-                ("Settings  ⌘,", "gearshape", #selector(settings)),
-            ]
-        }
-        let bar = NSToolbar(identifier: "Tide-\(mode)")
-        bar.displayMode = .iconOnly
-        bar.showsBaselineSeparator = false
-        bar.delegate = self
-        window?.toolbar = bar
+    private func updateToolbar(inSettings: Bool) {
+        window?.title = inSettings ? "Settings" : "Tide"
+        let toolbar = NSToolbar(identifier: inSettings ? "Settings" : "Tide")
+        toolbar.displayMode = .iconOnly
+        toolbar.showsBaselineSeparator = false
+        toolbar.delegate = self
+        window?.toolbar = toolbar
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.flexibleSpace] + tools.map { NSToolbarItem.Identifier($0.1) }
+        toolbar.identifier == "Settings" ? [backItem, .flexibleSpace] : [.flexibleSpace, settingsItem]
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -182,13 +168,16 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
         _ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
         willBeInsertedIntoToolbar flag: Bool
     ) -> NSToolbarItem? {
-        guard let (title, symbol, selector) = tools.first(where: { $0.1 == id.rawValue }) else { return nil }
+        guard id == settingsItem || id == backItem else { return nil }
         let item = NSToolbarItem(itemIdentifier: id)
-        item.label = title
-        item.toolTip = title
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+        let back = id == backItem
+        item.isNavigational = back
+        item.label = back ? "Back" : "Settings"
+        item.toolTip = back ? "Back  ⌘1" : "Settings  ⌘,"
+        item.image = NSImage(
+            systemSymbolName: back ? "chevron.backward" : "gearshape", accessibilityDescription: item.label)
         item.target = self
-        item.action = selector
+        item.action = back ? #selector(showTransfers) : #selector(settings)
         return item
     }
 }

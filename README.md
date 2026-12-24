@@ -19,7 +19,7 @@
 - **Native and light.** Built in Swift with SwiftUI and AppKit.
 - **Glass.** A translucent window with macOS 26's Liquid Glass, or vibrancy on older macOS.
 - **Picks up where it left off.** Torrents resume after you quit Tide or restart your Mac.
-- **Updates itself.** Optional automatic updates install in the background. Restart when it suits you.
+- **In-app updates.** Download signed updates in the background and install when you’re ready.
 - **Signed with Developer ID and notarized by Apple.** No ads or built-in analytics.
 
 ## Install
@@ -44,8 +44,8 @@ Read [Privacy and use](Privacy.txt) for network activity, local storage, deletio
 
 - Click a magnet link in your browser.
 - Double-click a `.torrent` file in Finder, or drop it on Tide's icon in the Dock.
-- Copy a magnet link, then press **⌘V** in Tide or click **Paste Magnet**.
-- Press **⌘O** or click **Open** to choose a `.torrent` file.
+- Copy a magnet link, then press **⌘V** in Tide or choose **File › Paste Magnet Link**.
+- Press **⌘O** or choose **File › Open Torrent…** to select a `.torrent` file.
 - Drag `.torrent` files onto the Tide window.
 
 If another torrent app opens `.torrent` files instead, select one in Finder, choose **File › Get Info**, pick Tide under **Open with** and click **Change All**. Magnet links go to whichever torrent app macOS picks as the default. If that isn't Tide, use **⌘V** instead.
@@ -73,7 +73,7 @@ Each row shows progress, size, speed and peers. Use the controls on the right or
 
 ## Settings
 
-Click the gear in the toolbar or choose **Tide › Settings…** (**⌘,**).
+Click the gear in the toolbar or choose **Tide › Settings…** (**⌘,**) to open Settings in the same window. Click the back arrow or press **⌘1** to return to transfers.
 
 | Setting | What it does |
 | --- | --- |
@@ -81,20 +81,20 @@ Click the gear in the toolbar or choose **Tide › Settings…** (**⌘,**).
 | **Speed limits** | Cap download and upload speed. Takes effect immediately. |
 | **Keep seeding when done** | Off by default on new installs. Tide requests a pause when it detects a completed transfer, including on restore. Resume a finished transfer to seed it for this session. |
 | **Accept incoming connections** | Off by default on new installs. When enabled, Tide listens for peers and asks the router to forward a port using UPnP. Restart to apply changes. |
-| **Check automatically** | Check GitHub and install signed updates automatically. **Check Now** checks right away. |
+| **Check automatically for updates** | Check GitHub at startup and every six hours, then download and verify new releases in the background. |
 
 ## Updates
 
-With automatic checks enabled, Tide looks for a new version on GitHub shortly after it starts and then every 6 hours. When it finds one, it downloads and installs it in the background, then shows **Restart to update** at the top of the window. Click it when you're ready to restart.
+Choose **Check for Updates** in Settings or the Tide menu. If a newer version is available, Tide downloads it immediately. You can follow the progress in Settings or above the transfer list. After verification, click **Update and Restart** to install it and reopen Tide. Automatic checks use the same flow and wait for your click to install.
 
-Tide only installs updates signed by this project's Apple Developer ID. To turn automatic checks off, switch off **Check automatically** in Settings.
+Tide only installs updates signed by this project's Apple Developer ID. To turn automatic checks off, switch off **Check automatically for updates** in Settings.
 
 ## FAQ
 
 <details>
 <summary><b>Where do my downloads go?</b></summary>
 
-To `~/Downloads` unless you changed **Save to** in Settings. A torrent with several files gets a folder of its own. Click the magnifying glass on a row to reveal it in Finder. The toolbar folder opens your download folder.
+To `~/Downloads` unless you changed **Save to** in Settings. A torrent with several files gets a folder of its own. Click the magnifying glass on a row to reveal it in Finder. Choose **File › Open Download Folder** to open your download folder.
 </details>
 
 <details>
@@ -150,7 +150,7 @@ To try a separate session without restoring your regular transfers, run this fro
 TIDE_ISOLATED_ROOT="$(mktemp -d)" target/debug/Tide.app/Contents/MacOS/Tide
 ```
 
-This redirects settings, the default downloads folder and session storage, and disables incoming connections, trackers, DHT, local discovery and update checks. Use local test torrents. Opening a remote URL can still contact its host.
+This redirects settings, the default downloads folder and session storage, and disables incoming connections, trackers, DHT, local discovery and automatic update checks. Manual checks can still query GitHub, but installation is disabled. Use local test torrents. Opening a remote URL can still contact its host.
 
 You can pass magnet links or `.torrent` paths on the command line: `Tide.app/Contents/MacOS/Tide <magnet-or-path>…`. Set `TIDE_NO_UPDATE=1` to skip the automatic update check.
 
