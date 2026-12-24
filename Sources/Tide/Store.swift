@@ -24,9 +24,8 @@ final class Store: ObservableObject {
     @Published var filter = TransferFilter.all
     @Published private(set) var notice: String?
     @Published private(set) var isError = false
-    @Published private(set) var checking = false
-    @Published private(set) var updateStatus = ""
-    @Published private(set) var ready: String?
+    @Published var showingSettings = false
+    @Published private(set) var update: Updater.State = .idle
 
     private var engine: Engine?
     private var queued: [Source] = []
@@ -106,6 +105,7 @@ final class Store: ObservableObject {
             show("Choose a .torrent file or a magnet link.", error: true)
             return
         }
+        showingSettings = false
         guard let engine else {
             queued += sources
             return
@@ -179,26 +179,34 @@ final class Store: ObservableObject {
     }
 
     func checkUpdates() {
-        guard phase == .running, !checking, ready == nil else { return }
-        guard isolatedRoot == nil, let bundle = Updater.installed else {
-            updateStatus = "Open Tide from Applications to check for updates."
-            return
-        }
-        checking = true
-        updateStatus = "Checking for updates…"
+        guard phase == .running, update.canCheck else { return }
+        update = .checking
         Task {
-            defer { checking = false }
             do {
-                ready = try await Updater.check(bundle: bundle)
-                updateStatus = ready.map { "Tide \($0) is ready." } ?? "Tide is up to date."
-            } catch { updateStatus = error.localizedDescription }
+                let bundle = isolatedRoot == nil ? Updater.installed : nil
+                let prepared = try await Updater.check(bundle: bundle) { self.update = $0 }
+                update = prepared.map(Updater.State.ready) ?? .current
+            } catch { update = .failed(error.localizedDescription) }
+        }
+    }
+
+    func installUpdate() {
+        guard case .ready(let prepared) = update else { return }
+        update = .installing
+        Task {
+            do {
+                try await Task.detached { try prepared.install() }.value
+                update = .installed
+                restart()
+            } catch {
+                update = .failed(error.localizedDescription)
+                showingSettings = true
+            }
         }
     }
 
     func restart() {
-        do { try Updater.restart() } catch {
-            updateStatus = error.localizedDescription
-            show(updateStatus, error: true)
-        }
+        guard case .installed = update else { return }
+        do { try Updater.restart() } catch { show(error.localizedDescription, error: true) }
     }
 }
