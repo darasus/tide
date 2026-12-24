@@ -4,7 +4,7 @@ Run from the repository root after changing the icon or the app's look:
 
     python3 scripts/banner.py
 
-The window mirrors the app's dark theme (colours from src/design.rs).
+The window mirrors the app's dark theme.
 """
 from pathlib import Path
 import base64, os, subprocess, tempfile

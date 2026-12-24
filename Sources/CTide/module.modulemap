@@ -1,0 +1,4 @@
+module CTide {
+    header "Tide.h"
+    export *
+}

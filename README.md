@@ -16,7 +16,7 @@
 ---
 
 - **Simple.** One window, one list of torrents. Paste a magnet link and it starts.
-- **Native and light.** Written in Rust with a native macOS interface.
+- **Native and light.** Built in Swift with SwiftUI and AppKit.
 - **Glass.** A translucent window with macOS 26's Liquid Glass, or vibrancy on older macOS.
 - **Picks up where it left off.** Torrents resume after you quit Tide or restart your Mac.
 - **Updates itself.** Optional automatic updates install in the background. Restart when it suits you.
@@ -129,12 +129,12 @@ Check the source, license and laws that apply where you live. Use authorized tor
 
 ## For developers
 
-Tide is built with [GPUI](https://github.com/zed-industries/gpui), the UI framework behind the Zed editor, and the [librqbit](https://github.com/ikatson/rqbit) BitTorrent engine.
+The macOS application is a Swift package. SwiftUI draws the transfer list, settings and charts. AppKit handles the windows, menus and file associations. The app links the [librqbit](https://github.com/ikatson/rqbit) BitTorrent engine statically through the C interface in `Sources/CTide`. Rust code is confined to the engine library in `src/`. This keeps the existing rqbit session and resume files compatible.
 
 <details>
 <summary><b>Build from source</b></summary>
 
-You need Rust (stable), Python 3.9 or later and the Xcode command line tools.
+You need Xcode 26 or newer, stable Rust with the standard library documentation, and Python 3.9 or newer.
 
 ```bash
 ./scripts/bundle.sh          # release build → target/release/Tide.app
@@ -142,7 +142,15 @@ You need Rust (stable), Python 3.9 or later and the Xcode command line tools.
 ./scripts/dmg.sh target/release/Tide.app arm64   # → dist/Tide-<version>-arm64.dmg + .zip
 ```
 
-`gpui_platform` is built with `runtime_shaders`, so no Xcode Metal toolchain is needed, and with `font-kit`, which text rendering requires.
+For development, run `cargo build --locked` before opening `Package.swift` in Xcode or running `swift test`. Rebuild the static library after changing Rust code. Use `cargo test --locked` to test concurrent imports. The bundle script also packages the app icon, file and URL handlers, and offline notices.
+
+To try a separate session without restoring your regular transfers, run this from the repository root after a debug build.
+
+```bash
+TIDE_ISOLATED_ROOT="$(mktemp -d)" target/debug/Tide.app/Contents/MacOS/Tide
+```
+
+This redirects settings, the default downloads folder and session storage, and disables incoming connections, trackers, DHT, local discovery and update checks. Use local test torrents. Opening a remote URL can still contact its host.
 
 You can pass magnet links or `.torrent` paths on the command line: `Tide.app/Contents/MacOS/Tide <magnet-or-path>…`. Set `TIDE_NO_UPDATE=1` to skip the automatic update check.
 
@@ -156,7 +164,7 @@ The banner at the top of this README is drawn by `scripts/banner.py` from the ic
 
 Bump `version` in `Cargo.toml`, commit, then tag `vX.Y.Z` and push the tag. The release workflow builds the Apple silicon and Intel apps, packages each as a `.dmg` and a `.zip`, and publishes them to GitHub Releases. Installed copies pick the release up through the updater.
 
-Release builds reuse a build cache that CI keeps warm on `main`, so a release takes about 7 minutes.
+Release builds reuse the engine build cache that CI keeps warm on `main`.
 
 To sign and notarize, export your Developer ID Application certificate from Keychain Access as a `.p12`, then run:
 
