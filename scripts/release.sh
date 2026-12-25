@@ -18,8 +18,21 @@ else
 fi
 
 temp=$(mktemp -d)
+temp=$(cd "$temp" && pwd -P)
 keychain="$temp/signing.keychain-db"
-trap 'security delete-keychain "$keychain" 2>/dev/null || true; rm -rf "$temp"' EXIT
+# codesign needs the temporary keychain in the user search list, even
+# with --keychain. Keep paths with spaces intact on persistent Mac hosts.
+original=()
+security list-keychains -d user > "$temp/search-list"
+while IFS='"' read -r _ entry _; do
+    [[ -n "$entry" ]] && original+=("$entry")
+done < "$temp/search-list"
+cleanup_signing() {
+    security list-keychains -d user -s ${original[@]+"${original[@]}"} || true
+    security delete-keychain "$keychain" 2>/dev/null || true
+    rm -rf "$temp"
+}
+trap cleanup_signing EXIT
 python3 - "$temp" "$@" <<'PY'
 import base64, json, os, sys
 from pathlib import Path
@@ -43,7 +56,10 @@ security unlock-keychain -p "$password" "$keychain"
 security import "$temp/id.p12" -k "$keychain" -P "$(cat "$temp/MAC_CSC_KEY_PASSWORD")" -T /usr/bin/codesign
 rm -f "$temp/id.p12" "$temp/MAC_CSC_KEY_PASSWORD"
 security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
-identity=$(security find-identity -v -p codesigning "$keychain" | grep "Developer ID Application: .*($team)" | awk 'NR==1 {print $2}')
+security list-keychains -d user -s "$keychain" ${original[@]+"${original[@]}"}
+identity=$(security find-identity -v -p codesigning "$keychain" | awk -F '"' -v team="$team" '
+    $2 ~ /^Developer ID Application: / && index($2, "(" team ")") { if (!found) print $2; found=1 }
+')
 [[ -n "$identity" ]] || exit 1
 for arch in arm64 x64; do
     target=aarch64-apple-darwin
