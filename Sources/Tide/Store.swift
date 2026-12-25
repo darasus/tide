@@ -111,7 +111,7 @@ final class Store: ObservableObject {
                 update = .idle
                 renew(lease, from: start)
                 show("Tide activated")
-                if settings.networkNoticeSeen && engine == nil { start() }
+                if settings.networkNoticeSeen && engine == nil { self.start() }
             } catch {
                 canReconnect = key != nil
                 activationError = error.localizedDescription
