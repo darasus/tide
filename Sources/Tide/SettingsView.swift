@@ -144,6 +144,9 @@ struct ActivationView: View {
             if store.license == .activated {
                 Label("Tide is activated on this Mac", systemImage: "checkmark.seal.fill")
                     .foregroundStyle(.green).fontWeight(.medium)
+                Text("\(store.connected) of 5 devices connected · Checked every five minutes")
+                    .font(.callout).foregroundStyle(.secondary)
+                if let error = store.activationError { Text(error).foregroundStyle(.orange) }
             } else if let site = License.site {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
@@ -153,10 +156,13 @@ struct ActivationView: View {
                         } else {
                             Text("Activate Tide").font(.headline)
                         }
-                        Text("One payment. No subscription.").font(.callout).foregroundStyle(.secondary)
+                        Text("One key for up to five devices at once.").font(.callout).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Link("Buy Tide · €9.99", destination: URL(string: "#buy", relativeTo: site) ?? site).buttonStyle(.bordered)
+                }
+                if store.canReconnect {
+                    Button("Reconnect this Mac") { store.reconnect() }.disabled(store.activating)
                 }
                 HStack {
                     SecureField("Activation key", text: $key)
