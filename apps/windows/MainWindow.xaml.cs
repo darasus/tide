@@ -102,7 +102,7 @@ public partial class MainWindow : Window
         EmptyHint.Text=all.Length==0?"Drop a .torrent file here or paste a magnet link with Ctrl+V.":"Change your search or choose another filter.";
     }
 
-    void Filter(object sender,RoutedEventArgs e) { filter = (string)((RadioButton)sender).Content; Display(); }
+    void Filter(object sender,RoutedEventArgs e) { filter = ((RadioButton)sender).Content as string ?? "All"; Display(); }
     void SearchChanged(object sender,TextChangedEventArgs e)
     {
         if (Prompt != null) Prompt.Visibility = Search.Text.Length==0?Visibility.Visible:Visibility.Hidden;
@@ -243,7 +243,7 @@ public partial class MainWindow : Window
         for(int i=0;i<60 && engine.Snapshot().FirstOrDefault()?.status=="Starting";i++) await Task.Delay(100);
         Refresh();
         var item=all.Single();
-        if(item.name!="x" || Rows.Items.Count!=1) throw new Exception("Import failed");
+        if(item.name!="x" || Rows.Items.Count!=1) throw new Exception($"Import failed: name={item.name} state={item.status} rows={Rows.Items.Count} filter={filter} info={Info.Text} initialized={IsInitialized}");
         Rows.SelectedIndex=0;
         Search.Text="missing";
         if (Rows.Items.Count!=0) throw new Exception("Filter failed");

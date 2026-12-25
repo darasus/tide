@@ -22,7 +22,8 @@ foreach ($package in 'microsoft.netcore.app.runtime.win-x64','microsoft.windowsd
     if (!$notices) { throw "Missing runtime notices for $package" }
     foreach ($notice in $notices) { Copy-Item $notice.FullName "$dir/$package-$($notice.Name)" }
 }
-$process = Start-Process "$dir/Tide.exe" -ArgumentList '--smoke-test' -PassThru
+$testArgs = if ($Store) { '--smoke-test --trial' } else { '--smoke-test' }
+$process = Start-Process "$dir/Tide.exe" -ArgumentList $testArgs -PassThru
 if (!$process.WaitForExit(90000)) { $process.Kill(); throw "Windows smoke test timed out" }
 if ($process.ExitCode -ne 0) {
     if (Test-Path smoke-error.txt) { Get-Content smoke-error.txt }

@@ -28,10 +28,11 @@ jobs:
         shell: pwsh
         run: ./apps/windows/build.ps1 -Store
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/codex/windows'
         with:
           name: Tide-Windows-x64
           path: |
             dist/Tide-*-Windows-x64-Trial.zip
             Tide-Windows.png
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1

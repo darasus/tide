@@ -9,7 +9,8 @@ internal static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        bool smoke = args is ["--smoke-test"];
+        bool smoke = args is ["--smoke-test"] or ["--smoke-test","--trial"];
+        if (smoke && Edition.Paid != (args.Length==2)) return 2;
         string? temp = smoke ? Directory.CreateTempSubdirectory("TideTest-").FullName : null;
         using var mutex = new Mutex(true, smoke ? null : @"Local\Darasus.Tide.Windows", out bool first);
         if (!first) { MessageBox.Show("Tide is already open. Drop the file into that window to import it.", "Tide"); return 0; }
