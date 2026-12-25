@@ -47,6 +47,10 @@ for key delivery through Amazon SES. Tide stores payment references, hashes
 of the session and activation key, a browser verification code, delivery
 status and refunds in AWS. A temporary token in your browser tab lets the
 confirmation page retrieve the key for 30 minutes. Save the purchase email.
+For new purchases, Tide also stores a keyed fingerprint of the checkout
+email for recovery. The licensing database does not store the email address
+itself. Enter your exact checkout address at https://itstide.com/#recover
+to have the most recent active key sent to that address.
 https://stripe.com/privacy
 https://aws.amazon.com/privacy/
 
@@ -78,6 +82,10 @@ system logs, backups and records kept by other network participants are separate
 Contact
 
 Tide is maintained by Ilya Daraseliya (https://github.com/darasus).
-For a general question or to request a private contact channel, use
-https://github.com/darasus/tide/issues. Issues are public. Keep personal details,
-torrent links, logs and other sensitive information out of public reports.
+For private support, email support@itstide.com or reply to a license email.
+Amazon SES forwards support messages and attachments to the maintainer’s
+Gmail inbox. The temporary forwarding copy in Amazon S3 expires after seven
+days. This expiry does not apply to the inbox copy.
+For public bug reports, use https://github.com/darasus/tide/issues.
+Keep activation keys, personal details, torrent links, logs and other sensitive
+information out of public reports.
