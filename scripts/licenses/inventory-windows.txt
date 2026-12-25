@@ -1,0 +1,256 @@
+adler2 v2.0.1  0BSD OR MIT OR Apache-2.0
+aho-corasick v1.1.5  Unlicense OR MIT
+allocator-api2 v0.2.22  MIT OR Apache-2.0
+anyhow v1.0.105  MIT OR Apache-2.0
+arc-swap v1.9.5  MIT OR Apache-2.0
+arrayvec v0.7.9  MIT OR Apache-2.0
+assert_cfg v0.1.0  Zlib
+async-compression v0.4.54  MIT OR Apache-2.0
+async-stream v0.3.6  MIT
+async-stream-impl v0.3.6  MIT
+async-trait v0.1.92  MIT OR Apache-2.0
+atoi v3.1.1  MIT
+atomic-waker v1.1.2  Apache-2.0 OR MIT
+aws-lc-rs v1.19.0  ISC AND (Apache-2.0 OR ISC)
+aws-lc-sys v0.47.0  ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)
+axum v0.8.9  MIT
+axum-core v0.5.6  MIT
+axum-extra v0.12.6  MIT
+backon v1.7.0  Apache-2.0
+base64 v0.23.1  MIT OR Apache-2.0
+bitflags v2.13.2  MIT OR Apache-2.0
+bitvec v1.1.1  MIT
+bstr v1.14.0  MIT OR Apache-2.0
+byteorder v1.5.1  Unlicense OR MIT
+bytes v1.12.2  MIT
+cfg-if v1.0.5  MIT OR Apache-2.0
+chacha20 v0.10.2  MIT OR Apache-2.0
+chardetng v1.0.0  Apache-2.0 OR MIT
+chrono v0.4.46  MIT OR Apache-2.0
+compression-codecs v0.4.49  MIT OR Apache-2.0
+compression-core v0.4.34  MIT OR Apache-2.0
+const_panic v0.2.17  Zlib
+core_detect v1.0.0  MIT/Apache-2.0
+cpufeatures v0.3.2  MIT OR Apache-2.0
+crc32fast v1.5.6  MIT OR Apache-2.0
+crossbeam-utils v0.8.23  MIT OR Apache-2.0
+crypto-hash v0.3.4  MIT
+darling v0.24.1  MIT
+darling_core v0.24.1  MIT
+darling_macro v0.24.1  MIT
+dashmap v6.2.1  MIT
+data-encoding v2.11.1  MIT
+directories v6.0.0  MIT OR Apache-2.0
+dirs-sys v0.5.0  MIT OR Apache-2.0
+displaydoc v0.2.7  MIT OR Apache-2.0
+dontfrag v1.0.2  MIT OR Apache-2.0
+either v1.19.0  MIT OR Apache-2.0
+encoding_rs v0.8.44  (Apache-2.0 OR MIT) AND BSD-3-Clause
+equivalent v1.0.3  Apache-2.0 OR MIT
+fastrand v2.5.0  Apache-2.0 OR MIT
+flate2 v1.1.11  MIT OR Apache-2.0
+foldhash v0.2.0  Zlib
+form_urlencoded v1.2.3  MIT OR Apache-2.0
+funty v2.0.0  MIT
+futures v0.3.34  MIT OR Apache-2.0
+futures-channel v0.3.34  MIT OR Apache-2.0
+futures-core v0.3.34  MIT OR Apache-2.0
+futures-executor v0.3.34  MIT OR Apache-2.0
+futures-io v0.3.34  MIT OR Apache-2.0
+futures-macro v0.3.34  MIT OR Apache-2.0
+futures-sink v0.3.34  MIT OR Apache-2.0
+futures-task v0.3.34  MIT OR Apache-2.0
+futures-timer v3.0.4  MIT/Apache-2.0
+futures-util v0.3.34  MIT OR Apache-2.0
+generic-array v0.12.4  MIT
+getrandom v0.3.4  MIT OR Apache-2.0
+getrandom v0.4.4  MIT OR Apache-2.0
+governor v0.10.4  MIT
+hashbrown v0.14.5  MIT OR Apache-2.0
+hashbrown v0.16.1  MIT OR Apache-2.0
+hashbrown v0.17.2  MIT OR Apache-2.0
+hex v0.3.2  MIT OR Apache-2.0
+hex v0.4.3  MIT OR Apache-2.0
+http v1.6.0  MIT OR Apache-2.0
+http-body v1.1.0  MIT
+http-body-util v0.1.5  MIT
+httparse v1.10.1  MIT OR Apache-2.0
+httpdate v1.0.3  MIT OR Apache-2.0
+hyper v1.13.1  MIT
+hyper-rustls v0.27.10  Apache-2.0 OR ISC OR MIT
+hyper-util v0.1.22  MIT
+icu_collections v2.4.0  Unicode-3.0
+icu_locale_core v2.4.0  Unicode-3.0
+icu_normalizer v2.4.0  Unicode-3.0
+icu_normalizer_data v2.4.0  Unicode-3.0
+icu_properties v2.4.0  Unicode-3.0
+icu_properties_data v2.4.0  Unicode-3.0
+icu_provider v2.4.0  Unicode-3.0
+ident_case v1.0.1  MIT/Apache-2.0
+idna v1.1.0  MIT OR Apache-2.0
+idna_adapter v1.2.2  Apache-2.0 OR MIT
+indexmap v2.14.2  Apache-2.0 OR MIT
+intervaltree v0.2.7  MIT
+ipnet v2.12.3  MIT OR Apache-2.0
+itertools v0.15.0  MIT OR Apache-2.0
+itoa v1.0.19  MIT OR Apache-2.0
+lazy_static v1.5.1  MIT OR Apache-2.0
+leaky-bucket v1.1.3  MIT OR Apache-2.0
+libc v0.2.191  MIT OR Apache-2.0
+librqbit v9.1.0  Apache-2.0
+librqbit-bencode v9.1.0  Apache-2.0
+librqbit-buffers v9.1.0  Apache-2.0
+librqbit-clone-to-owned v9.1.0  Apache-2.0
+librqbit-core v9.1.0  Apache-2.0
+librqbit-dht v9.1.0  Apache-2.0
+librqbit-dualstack-sockets v0.7.0  Apache-2.0
+librqbit-lsd v9.1.0  Apache-2.0
+librqbit-peer-protocol v9.1.0  Apache-2.0
+librqbit-sha1-wrapper v9.1.0  Apache-2.0
+librqbit-tracker-comms v9.1.0  Apache-2.0
+librqbit-upnp v9.1.0  Apache-2.0
+librqbit-utp v0.7.0  Apache-2.0
+litemap v0.8.3  Unicode-3.0
+lock_api v0.4.14  MIT OR Apache-2.0
+lock_api v0.5.0  MIT OR Apache-2.0
+log v0.4.35  MIT OR Apache-2.0
+matchit v0.8.4  MIT AND BSD-3-Clause
+memchr v2.8.4  Unlicense OR MIT
+memmap2 v0.9.12  MIT OR Apache-2.0
+metrics v0.24.6  MIT
+mime v0.3.18  MIT OR Apache-2.0
+mime_guess v2.0.5  MIT
+miniz_oxide v0.9.1  MIT OR Zlib OR Apache-2.0
+mio v1.2.5  MIT
+multiversion_no_op v1.0.0  Apache-2.0 OR MIT
+network-interface v2.0.5  MIT OR Apache-2.0
+nix v0.30.1  MIT
+nonzero_ext v0.3.0  Apache-2.0
+num v0.2.1  MIT/Apache-2.0
+num-complex v0.2.4  MIT/Apache-2.0
+num-integer v0.1.47  MIT OR Apache-2.0
+num-iter v0.1.46  MIT OR Apache-2.0
+num-rational v0.2.4  MIT/Apache-2.0
+num-traits v0.2.19  MIT OR Apache-2.0
+once_cell v1.21.4  MIT OR Apache-2.0
+option-ext v0.2.0  MPL-2.0
+parking_lot v0.12.5  MIT OR Apache-2.0
+parking_lot v0.13.0  MIT OR Apache-2.0
+parking_lot_core v0.10.0  MIT OR Apache-2.0
+parking_lot_core v0.9.12  MIT OR Apache-2.0
+percent-encoding v2.3.2  MIT OR Apache-2.0
+pin-project-lite v0.2.19  Apache-2.0 OR MIT
+portable-atomic v1.15.0  Apache-2.0 OR MIT
+potential_utf v0.1.6  Unicode-3.0
+ppv-lite86 v0.2.21  MIT OR Apache-2.0
+proc-macro2 v1.0.107  MIT OR Apache-2.0
+quanta v0.12.6  MIT
+quick-xml v0.41.0  MIT
+quote v1.0.47  MIT OR Apache-2.0
+radium v0.7.0  MIT
+rand v0.10.5  MIT OR Apache-2.0
+rand v0.9.5  MIT OR Apache-2.0
+rand_chacha v0.9.0  MIT OR Apache-2.0
+rand_core v0.10.1  MIT OR Apache-2.0
+rand_core v0.9.5  MIT OR Apache-2.0
+rapidhash v4.5.1  MIT OR Apache-2.0
+raw-cpuid v11.6.0  MIT
+regex v1.13.2  MIT OR Apache-2.0
+regex-automata v0.4.19  MIT OR Apache-2.0
+regex-syntax v0.8.12  MIT OR Apache-2.0
+reqwest v0.13.5  MIT OR Apache-2.0
+ringbuf v0.4.8  MIT/Apache-2.0
+rlimit v0.11.0  MIT
+rustc-hash v2.1.4  Apache-2.0 OR MIT
+rustls v0.23.48  Apache-2.0 OR ISC OR MIT
+rustls-pki-types v1.16.0  MIT OR Apache-2.0
+rustls-platform-verifier v0.7.1  MIT OR Apache-2.0
+rustls-webpki v0.103.17  ISC
+rustversion v1.0.23  MIT OR Apache-2.0
+ryu v1.0.23  Apache-2.0 OR BSL-1.0
+same-file v1.0.6  Unlicense/MIT
+scopeguard v1.2.0  MIT OR Apache-2.0
+serde v1.0.230  MIT OR Apache-2.0
+serde_core v1.0.230  MIT OR Apache-2.0
+serde_derive v1.0.230  MIT OR Apache-2.0
+serde_html_form v0.2.8  MIT
+serde_json v1.0.157  MIT OR Apache-2.0
+serde_path_to_error v0.1.20  MIT OR Apache-2.0
+serde_urlencoded v0.7.1  MIT/Apache-2.0
+serde_with v3.25.0  MIT OR Apache-2.0
+serde_with_macros v3.25.0  MIT OR Apache-2.0
+simd-adler32 v0.3.10  MIT
+simdutf8 v0.1.5  MIT OR Apache-2.0
+size_format v1.0.2  MIT OR Apache-2.0
+slab v0.4.12  MIT
+smallvec v1.16.6  MIT OR Apache-2.0
+socket2 v0.6.5  MIT OR Apache-2.0
+spinning_top v0.3.1  MIT OR Apache-2.0
+stable_deref_trait v1.2.1  MIT OR Apache-2.0
+strsim v0.11.1  MIT
+subtle v2.6.1  BSD-3-Clause
+syn v2.0.119  MIT OR Apache-2.0
+syn v3.0.10  MIT OR Apache-2.0
+sync_wrapper v1.0.3  Apache-2.0
+synstructure v0.14.0  MIT
+tap v1.0.1  MIT
+thiserror v1.0.69  MIT OR Apache-2.0
+thiserror v2.0.21  MIT OR Apache-2.0
+thiserror-impl v1.0.69  MIT OR Apache-2.0
+thiserror-impl v2.0.21  MIT OR Apache-2.0
+tinystr v0.8.5  Unicode-3.0
+tokio v1.55.0  MIT
+tokio-macros v2.7.2  MIT
+tokio-rustls v0.26.6  MIT OR Apache-2.0
+tokio-socks v0.5.3  MIT
+tokio-stream v0.1.19  MIT
+tokio-util v0.7.20  MIT
+tower v0.5.3  MIT
+tower-http v0.6.11  MIT
+tower-layer v0.3.3  MIT
+tower-service v0.3.3  MIT
+tracing v0.1.44  MIT
+tracing-attributes v0.1.31  MIT
+tracing-core v0.1.36  MIT
+try-lock v0.2.5  MIT
+typenum v1.20.1  MIT OR Apache-2.0
+typewit v1.15.2  Zlib
+unicase v2.10.0  MIT OR Apache-2.0
+unicode-ident v1.0.27  (MIT OR Apache-2.0) AND Unicode-3.0
+untrusted v0.9.0  ISC
+url v2.5.9  MIT OR Apache-2.0
+urlencoding v2.1.3  MIT
+utf8_iter v1.1.0  Apache-2.0 OR MIT
+utf_types v1.0.0  Apache-2.0 OR MIT
+uuid v1.29.3  Apache-2.0 OR MIT
+walkdir v2.5.1  Unlicense/MIT
+want v0.3.2  MIT
+web-time v1.1.0  MIT OR Apache-2.0
+winapi v0.3.9  MIT/Apache-2.0
+winapi-util v0.1.11  Unlicense OR MIT
+windows v0.62.2  MIT OR Apache-2.0
+windows-collections v0.3.2  MIT OR Apache-2.0
+windows-core v0.62.2  MIT OR Apache-2.0
+windows-future v0.3.2  MIT OR Apache-2.0
+windows-implement v0.60.2  MIT OR Apache-2.0
+windows-interface v0.59.3  MIT OR Apache-2.0
+windows-link v0.101.0  MIT OR Apache-2.0
+windows-link v0.2.1  MIT OR Apache-2.0
+windows-numerics v0.3.1  MIT OR Apache-2.0
+windows-result v0.4.1  MIT OR Apache-2.0
+windows-strings v0.5.1  MIT OR Apache-2.0
+windows-sys v0.101.0  MIT OR Apache-2.0
+windows-sys v0.61.2  MIT OR Apache-2.0
+windows-threading v0.2.1  MIT OR Apache-2.0
+writeable v0.6.4  Unicode-3.0
+wyz v0.5.1  MIT
+yoke v0.8.4  Unicode-3.0
+yoke-derive v0.8.4  Unicode-3.0
+zerocopy v0.8.66  BSD-2-Clause OR Apache-2.0 OR MIT
+zerofrom v0.1.8  Unicode-3.0
+zerofrom-derive v0.1.8  Unicode-3.0
+zeroize v1.9.2  Apache-2.0 OR MIT
+zerotrie v0.2.5  Unicode-3.0
+zerovec v0.11.9  Unicode-3.0
+zerovec-derive v0.11.7  Unicode-3.0
+zmij v1.0.23  MIT

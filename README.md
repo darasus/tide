@@ -15,6 +15,10 @@
 
 ---
 
+Tide shares one [Rust transfer engine](src/) between the [Mac app](Sources/Tide/) and the [Windows x64 app](apps/windows/). The Mac download is signed and notarized. The Windows client is available to [build and test from source](apps/windows/README.md) while signing is pending.
+
+## Tide for Mac
+
 - **Simple.** One window, one list of torrents. Paste a magnet link and it starts.
 - **Native and light.** Built in Swift with SwiftUI and AppKit.
 - **Glass.** A translucent window with macOS 26's Liquid Glass, or vibrancy on older macOS.
@@ -91,7 +95,7 @@ Click the gear in the toolbar or choose **Tide › Settings…** (**⌘,**) to o
 
 Buy the official build on the Tide site through Stripe. Save your key from the confirmation page or purchase email. Enter it under **Tide → Settings → License**. You can reinstall with the same key. One key covers up to five running Macs and Windows PCs combined. Start online. Tide checks every five minutes. Quit to release a slot, or reconnect within 15 minutes of the last successful check to keep transferring. After the trial, starting the engine, adding transfers and resuming require a key. Already running transfers can finish.
 
-Source builds have no trial, activation or automatic updates. Rebuild from source to update them.
+Default community builds have no trial, activation or automatic updates. Rebuild from source to update them.
 
 On activated builds, choose **Check for Updates** in Settings or the Tide menu. If a newer version is available, Tide downloads it immediately. You can follow the progress in Settings or above the transfer list. After verification, click **Update and Restart** to install it and reopen Tide. Automatic checks use the same flow and wait for your click to install.
 
