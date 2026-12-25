@@ -19,16 +19,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
         with:
           toolchain: stable
+          components: rust-docs
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-      - name: Build shared Windows engine
-        run: cargo rustc --profile windows --locked --lib --crate-type cdylib
-      - name: Verify Windows third-party licenses
-        run: python scripts/notices.py --windows > Third-Party-Notices.txt
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and verify Windows x64
+        shell: pwsh
+        run: ./apps/windows/build.ps1 -Store
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: tide-windows-native
+          name: Tide-Windows-x64
           path: |
-            target/windows/tide_engine.dll
-            Third-Party-Notices.txt
+            dist/Tide-*-Windows-x64-Trial.zip
+            Tide-Windows.png
           if-no-files-found: error
-          retention-days: 2
+          retention-days: 14

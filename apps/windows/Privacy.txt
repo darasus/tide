@@ -1,0 +1,24 @@
+Tide for Windows • Privacy and use
+
+Tide uses BitTorrent. Peers, trackers and discovery services may see your IP
+address and torrent identifiers. Pieces can upload while downloading and
+completed transfers seed until paused. Only share material you have the right
+to distribute. Incoming connections are off by default. Enabling them can
+request router port forwarding. Torrent files and downloads are untrusted.
+
+Settings and the trial start date are saved under %LOCALAPPDATA%\Tide.
+The shared rqbit engine keeps transfer metadata in its own application data
+directory. Removing a transfer keeps its files. Other network participants
+can retain their records independently.
+
+In the trial edition you can activate with your Tide key. Windows protects
+the saved key using DPAPI for your Windows user. We send the key and random
+installation and session IDs over HTTPS to itstide.com at startup and every
+five minutes while activated. The server sees your IP address and stores
+hashed identifiers and slot expiry times. It does not receive your list of
+torrents or files. Up to five running devices share one key. Quit to release
+a slot. Transfers stop after 15 minutes without a successful online check.
+The community edition does not contact the license server.
+
+For support, write to support@itstide.com. Never send your activation key,
+card details or private torrent links. See https://itstide.com/terms.html.
