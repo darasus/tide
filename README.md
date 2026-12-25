@@ -34,6 +34,8 @@ You can build the complete macOS app for free from its MIT-licensed source. Offi
 2. Open it and drag **Tide** into **Applications**.
 3. Open Tide from Applications or Spotlight. Review sharing, incoming connections and updates, then choose **Start Tide**. Upgrading from an earlier version also shows this screen once and keeps your saved settings.
 
+Lost your activation key? [Recover it using your checkout email](https://itstide.com/#recover) or [contact support privately](mailto:support@itstide.com).
+
 ## Before you connect
 
 BitTorrent can expose your IP address and torrent identifiers to peers, trackers and discovery services. **Pieces can upload while downloading, even with seeding turned off.** Only download and share content you have permission to receive and redistribute.
