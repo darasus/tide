@@ -54,5 +54,6 @@ jobs:
             Tide-Windows.png
             Tide-Compact.png
             Tide-Settings.png
+            Tide-Review.png
           if-no-files-found: error
           retention-days: 1

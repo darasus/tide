@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         Color ColorOf(string hex) => (Color)ColorConverter.ConvertFromString("#" + hex);
         void Set(string name, string light, string night) => Resources[name] = new SolidColorBrush(ColorOf(dark ? night : light));
         Resources["Sky"] = new LinearGradientBrush(ColorOf(dark ? "131C2B" : "F9FBFF"), ColorOf(dark ? "061431" : "D6EBFF"), 90);
+        Set("Surface", "FFFFFF", "202D43");
         Set("Ink", "141C29", "F7FAFF");
         Set("Glass", "EBFFFFFF", "EB202D43");
         Set("Chip", "190F2440", "20FFFFFF");

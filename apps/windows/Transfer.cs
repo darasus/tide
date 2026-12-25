@@ -31,7 +31,7 @@ internal sealed record Transfer(string id, string name, string status, ulong don
     };
     public bool ToggleEnabled => status is "Paused" or "Seeding" or "Downloading";
     public string ToggleLabel => status == "Paused" ? "Resume" : "Pause";
-    public string ToggleGlyph => status == "Paused" ? "\uE768" : "\uE769";
+    public string ToggleShape => status == "Paused" ? "M0 0L11 6L0 12Z" : "M0 0H4V12H0Z M7 0H11V12H7Z";
     public Brush Tint => (Brush)Application.Current.MainWindow.FindResource(status switch
     {
         "Paused" => "Ink",
