@@ -89,7 +89,7 @@ Click the gear in the toolbar or choose **Tide › Settings…** (**⌘,**) to o
 
 ## Activation and updates
 
-Buy the official build on the Tide site through Stripe. Save your key from the confirmation page or purchase email. Enter it under **Tide → Settings → License**. You can reinstall with the same key. The app needs an internet connection to activate and check for updates. Normal use works offline after activation. After the trial, starting the engine, adding transfers and resuming require a key. Already running transfers can finish.
+Buy the official build on the Tide site through Stripe. Save your key from the confirmation page or purchase email. Enter it under **Tide → Settings → License**. You can reinstall with the same key. One key covers up to five running Macs and Windows PCs combined. Start online. Tide checks every five minutes. Quit to release a slot, or reconnect within 15 minutes of the last successful check to keep transferring. After the trial, starting the engine, adding transfers and resuming require a key. Already running transfers can finish.
 
 Source builds have no trial, activation or automatic updates. Rebuild from source to update them.
 

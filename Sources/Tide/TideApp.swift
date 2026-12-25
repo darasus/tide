@@ -60,6 +60,15 @@ final class TideApp: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSMenuI
         return false
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard store.license == .activated else { return .terminateNow }
+        Task {
+            await store.releaseOnQuit()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     @objc private func showMain() {
