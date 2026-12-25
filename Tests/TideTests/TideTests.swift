@@ -235,3 +235,12 @@ private func localFixture(_ root: URL) throws -> (URL, URL) {
         }
     }
 }
+
+@Test func deviceIdentitySurvivesRestartsButIsIndependentPerInstall() throws {
+    let root = try scratch()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let id = try DeviceLease.identifier(in: root)
+    #expect(try DeviceLease.identifier(in: root) == id)
+    #expect(try DeviceLease.identifier(in: root.appendingPathComponent("other")) != id)
+    #expect(DeviceLease.Ended(full: true).localizedDescription.contains("five devices"))
+}

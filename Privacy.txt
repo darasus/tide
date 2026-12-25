@@ -54,6 +54,12 @@ to have the most recent active key sent to that address.
 https://stripe.com/privacy
 https://aws.amazon.com/privacy/
 
+One key works on five devices at once. The app creates a random installation
+ID and a fresh session ID at launch. Tide checks the device count online at
+startup and every five minutes. The store uses hashed IDs and expiration
+times, without hardware serial numbers. Quit to free a slot. If offline,
+transfers stop 15 minutes after the last successful check. Reconnect to resume.
+
 Activation and update checks send your activation key, IP address and Mac
 processor architecture to Tide on AWS. The app saves the key in macOS
 Keychain. Activated installations with automatic updates enabled check
@@ -61,8 +67,7 @@ shortly after startup and then about every six hours. Choose Check for Updates
 to check manually. A newer version downloads from Amazon S3. Tide verifies
 the developer signature and waits for you to choose Update and Restart.
 Switch off Check automatically for updates to stop future automatic checks.
-A full refund disables new activations and updates. Offline copies may keep
-working until the next check.
+A full refund disables new activations and updates. Running devices stop when the next check detects the refund.
 
 What stays on your Mac
 
