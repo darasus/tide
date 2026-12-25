@@ -17,16 +17,24 @@ This produces a community ZIP in `dist`. Move the output directory before rebuil
 
 Extract the ZIP into its own folder and launch `Tide.exe`. Review the [privacy notice](Privacy.txt) before connecting. Change the download folder, incoming connections or speed limits in Settings.
 
+With no transfers, use **Paste Magnet** or **Open Torrent**. Once a transfer starts, use the same keyboard shortcuts, drag files onto the window, or right-click the background for the File commands.
+
 | Action | Shortcut |
 | --- | --- |
 | Open .torrent files | Ctrl+O |
-| Enter or paste a magnet link | Ctrl+L or Ctrl+V |
-| Search | Ctrl+F |
-| Pause or resume a selected transfer | Space |
-| Remove a transfer and keep its files | Delete |
+| Paste magnet links | Ctrl+V |
+| File commands | Alt+F |
+| Settings | Ctrl+, |
+| Return to transfers | Ctrl+1 or Escape |
 
-In a trial build, select **Settings → Activate Tide** to enter a key. The same key covers five running installations across Mac and Windows. Activation and startup require an internet connection. Tide checks every five minutes and stops transfers after 15 minutes without a successful check. Exit Tide to release a slot immediately.
+Use the three controls on each row to pause or resume, reveal the file in Explorer or remove the transfer. Removing keeps downloaded files. Alt-click the remove icon or right-click and choose **Delete Files…** to permanently delete the files after confirmation. The Filter menu offers All, Downloading, Seeding and Paused.
+
+In a trial build, select **Settings → License** to enter a key. The same key covers five running installations across Mac and Windows. Activation and startup require an internet connection. Tide checks every five minutes and stops transfers after 15 minutes without a successful check. Exit Tide to release a slot immediately.
 
 ## GitHub Actions
 
-The Windows workflow builds and runs the trial smoke test on Windows Server 2025. Pull requests and pushes to main upload no binaries. For a private copy of an unsigned test build, run the workflow manually and supply the base64 encoding of a binary OpenPGP **public** key in the recipient field. Keep your secret key local. Download the one-day artifact and use `gpg --output Tide-Trial.zip --decrypt Tide-Trial.zip.gpg`. The two screenshots use synthetic data.
+The Windows workflow builds and runs the trial smoke test on Windows Server 2025. Pull requests and pushes to main upload no binaries. For a private copy of an unsigned test build, run the workflow manually and supply the base64 encoding of a binary OpenPGP **public** key in the recipient field. Keep your secret key local. Download the one-day artifact and use `gpg --output Tide-Trial.zip --decrypt Tide-Trial.zip.gpg`. The screenshots use synthetic data.
+
+## Artwork
+
+The WPF resources use PNG exports of the Mac client’s SVGs. Regenerate them on macOS from the repository root with `sips -s format png assets/download.svg --out apps/windows/download.png` and `sips -s format png assets/swell.svg --out apps/windows/swell.png`.

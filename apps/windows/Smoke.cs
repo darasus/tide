@@ -25,26 +25,30 @@ public partial class MainWindow
         if (!Empty.IsVisible || List.IsVisible || Descendants<Button>(Empty).Count() != 2)
             throw new Exception("Expected the two Mac empty-state actions.");
         Capture("Tide-Windows.png");
-        Navigation(true);
-        if (!Back.IsVisible || Home.IsVisible || !Downloads.IsVisible) throw new Exception("Settings navigation failed.");
+        Gear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await LayoutReady();
+        if (!Back.IsVisible || Home.IsVisible || !Downloads.IsVisible) throw new Exception($"Settings navigation failed. Back={Back.IsVisible} home={Home.IsVisible} downloads={Downloads.IsVisible} size={Preferences.ActualHeight}");
         Capture("Tide-Settings.png");
-        Navigation(false);
+        Back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await LayoutReady();
         var file = Path.Combine(root, "test.torrent");
         const string name = "Tide Sample.iso";
         await File.WriteAllTextAsync(file, $"d4:infod6:lengthi1e4:name{name.Length}:{name}12:piece lengthi16384e6:pieces20:01234567890123456789ee");
         await engine.Add(file, root).WaitAsync(TimeSpan.FromSeconds(30));
         for (int i = 0; i < 60 && engine.Snapshot().FirstOrDefault()?.status == "Starting"; i++) await Task.Delay(100);
         Refresh(true);
+        await LayoutReady();
         var item = all.Single();
         if (item.name != name || Rows.Items.Count != 1 || !List.IsVisible || Empty.IsVisible) throw new Exception("Import failed");
         Filter(FilterButton.ContextMenu.Items[2], new RoutedEventArgs());
+        await LayoutReady();
         if (rows.Count != 0 || !NoMatches.IsVisible) throw new Exception("Filter failed");
         ResetFilter(this, new RoutedEventArgs());
         engine.Limits(options with { Down = 1024, Up = 1024 });
 
         async Task ClickRow(int index)
         {
-            UpdateLayout();
+            await LayoutReady();
             var actions = Descendants<Button>(Rows).ToArray();
             if (actions.Length != 3 || Target(actions[index])?.id != item.id) throw new Exception("Expected three transfer actions on the row.");
             actions[index].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -55,14 +59,19 @@ public partial class MainWindow
         if (all.Single().status != "Paused") throw new Exception("Row pause failed");
         Capture("Tide-Transfers.png");
         Width = 440; Height = 340;
-        await Dispatcher.InvokeAsync(UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        await LayoutReady();
         if (Rows.Tag is not Visibility.Collapsed) throw new Exception("Compact row failed");
         Capture("Tide-Compact.png");
         await ClickRow(0);
         if (all.Single().status == "Paused") throw new Exception("Row resume failed");
         await ClickRow(2);
+        await LayoutReady();
         if (all.Length != 0 || !Empty.IsVisible || !File.Exists(file)) throw new Exception("Remove failed");
     }
+
+    // A collapsed ScrollViewer creates its content presenter on the next layout pass.
+    async Task LayoutReady() =>
+        await Dispatcher.InvokeAsync(UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
     void Capture(string name)
     {
