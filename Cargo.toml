@@ -2,7 +2,7 @@
 name = "tide"
 version = "0.3.0"
 edition = "2024"
-description = "Static librqbit bridge for Tide on macOS"
+description = "Shared librqbit engine for Tide on macOS and Windows"
 
 [lib]
 name = "tide_engine"
@@ -21,3 +21,9 @@ tempfile = "3"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+[profile.windows]
+inherits = "release"
+lto = false
+codegen-units = 16
+strip = "debuginfo"

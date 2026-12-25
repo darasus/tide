@@ -1,4 +1,4 @@
-"""Generate offline notices for both macOS builds from the locked Cargo graph."""
+"""Generate offline notices for the native Tide builds from the locked Cargo graph."""
 import json
 from pathlib import Path
 import re
@@ -16,17 +16,18 @@ SUPPLEMENTS = {
     "seahash": "seahash",
     "taffy": "taffy",
 }
+WINDOWS = "--windows" in sys.argv
 FILE = re.compile(r"^(LICEN[CS]E|COPYING|NOTICE|COPYRIGHT|AUTHORS)(?:$|[-_.])", re.I)
 
 
 def cargo(*args):
-    return subprocess.check_output(["cargo", *args, "--locked"], cwd=ROOT, text=True)
+    return subprocess.check_output(["cargo", *args, "--locked"], cwd=ROOT, text=True, encoding="utf-8")
 
 
 def inventory():
     packages = {}
-    for arch in ("aarch64", "x86_64"):
-        target = arch + "-apple-darwin"
+    targets = ("x86_64-pc-windows-msvc",) if WINDOWS else ("aarch64-apple-darwin", "x86_64-apple-darwin")
+    for target in targets:
         meta = json.loads(cargo("metadata", "--format-version", "1", "--filter-platform", target))
         # Metadata alone includes features enabled only for tests or build tools.
         tree = cargo("tree", "--target", target, "-e", "normal", "--prefix", "none",
@@ -65,13 +66,15 @@ def generate(packages):
     reviewed = "".join(f"{key}  {p['license']}\n" for key, p in packages.items())
     if "--inventory" in sys.argv:
         return reviewed
-    if reviewed != (EXTRA / "inventory.txt").read_text():
+    if reviewed != (EXTRA / ("inventory-windows.txt" if WINDOWS else "inventory.txt")).read_text(encoding="utf-8"):
         raise ValueError("Dependencies changed. Review licenses and regenerate the inventory.")
-    parts = ["Tide for macOS • Licenses and third-party notices", (ROOT / "LICENSE").read_text(),
+    platform = "Windows x64" if WINDOWS else "macOS"
+    cpus = "Windows x64" if WINDOWS else "Apple silicon and Intel"
+    parts = [f"Tide for {platform} • Licenses and third-party notices", (ROOT / "LICENSE").read_text(encoding="utf-8"),
              "Rust standard library notices accompany this document in COPYRIGHT-library.html.",
              "The unmodified MPL-2.0 source for option-ext 0.2.0 follows the license texts.\n"
              "Original archive: https://static.crates.io/crates/option-ext/option-ext-0.2.0.crate",
-             "Components for Apple silicon and Intel (including procedural macros)\n"
+             f"Components for {cpus} (including procedural macros)\n"
              "Numbers refer to the full texts below. Where only Apache-2.0 is supplied\n"
              "for a dual-licensed crate, Tide uses that option."]
     apache = Path(packages["anyhow v1.0.105"]["manifest_path"]).parent / "LICENSE-APACHE"
@@ -90,7 +93,7 @@ def generate(packages):
     root = Path(packages["option-ext v0.2.0"]["manifest_path"]).parent
     parts.append("===== option-ext 0.2.0 source (MPL-2.0) =====")
     for f in [root / "Cargo.toml.orig", root / "README.md", *sorted((root / "src").glob("*.rs"))]:
-        parts.append(f"--- {str(f.relative_to(root)).removesuffix('.orig')} ---\n{f.read_text()}")
+        parts.append(f"--- {str(f.relative_to(root)).removesuffix('.orig')} ---\n{f.read_text(encoding='utf-8')}")
     return "\n\n".join(parts) + "\n"
 
 

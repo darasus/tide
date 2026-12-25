@@ -4,3 +4,5 @@ dist/
 .build/
 .swiftpm/
 __pycache__/
+apps/windows/bin/
+apps/windows/obj/
