@@ -206,7 +206,7 @@ thiserror v2.0.21  MIT OR Apache-2.0
 thiserror-impl v1.0.69  MIT OR Apache-2.0
 thiserror-impl v2.0.21  MIT OR Apache-2.0
 tinystr v0.8.5  Unicode-3.0
-tokio v1.54.1  MIT
+tokio v1.55.0  MIT
 tokio-macros v2.7.2  MIT
 tokio-rustls v0.26.6  MIT OR Apache-2.0
 tokio-socks v0.5.3  MIT
