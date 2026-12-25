@@ -1,15 +1,20 @@
 name: Windows
 on:
   workflow_dispatch:
+    inputs:
+      recipient:
+        description: 'Optional base64 OpenPGP public key to receive the unsigned test ZIP'
+        type: string
+        required: false
   push:
-    branches: [main, codex/windows]
+    branches: [main]
     paths: ['src/**', 'Cargo.*', 'apps/windows/**', 'scripts/licenses/**', 'scripts/notices.py', '.github/workflows/windows.yml']
   pull_request:
     paths: ['src/**', 'Cargo.*', 'apps/windows/**', 'scripts/licenses/**', 'scripts/notices.py', '.github/workflows/windows.yml']
 permissions:
   contents: read
 jobs:
-  engine:
+  windows-x64:
     runs-on: windows-2025
     timeout-minutes: 45
     steps:
@@ -27,12 +32,25 @@ jobs:
       - name: Build and verify Windows x64
         shell: pwsh
         run: ./apps/windows/build.ps1 -Store
+      - name: Encrypt the test package for the requested recipient
+        if: github.event_name == 'workflow_dispatch' && inputs.recipient != ''
+        shell: pwsh
+        env:
+          PUBLIC_KEY: ${{ inputs.recipient }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $pub = Join-Path $env:RUNNER_TEMP 'recipient.gpg'
+          [IO.File]::WriteAllBytes($pub, [Convert]::FromBase64String($env:PUBLIC_KEY))
+          $package = (Get-Item dist/Tide-*-Windows-x64-Trial.zip).FullName
+          gpg --batch --output Tide-Trial.zip.gpg --encrypt --recipient-file $pub $package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/codex/windows'
+        if: github.event_name == 'workflow_dispatch' && inputs.recipient != ''
         with:
           name: Tide-Windows-x64
           path: |
-            dist/Tide-*-Windows-x64-Trial.zip
+            Tide-Trial.zip.gpg
+            Tide-Transfers.png
             Tide-Windows.png
           if-no-files-found: error
           retention-days: 1

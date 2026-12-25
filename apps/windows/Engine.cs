@@ -33,8 +33,12 @@ internal sealed record Transfer(string id, string name, string status, ulong don
     public string Down => Rate(down_bps);
     public string Up => Rate(up_bps);
     public string State => status == "Starting" ? "Checking" : status;
-    public string Color => status switch {
-        "Seeding" => "#59DFBC", "Paused" => "#9FADCA", "Error" => "#FF948C", _ => "#70BEFF"
+    public string Color => status switch
+    {
+        "Seeding" => "#59DFBC",
+        "Paused" => "#9FADCA",
+        "Error" => "#FF948C",
+        _ => "#70BEFF"
     };
     public static string Rate(ulong n) => Bytes(n) + "/s";
     public static string Bytes(ulong n)
@@ -69,9 +73,14 @@ internal sealed class Engine : SafeHandleZeroOrMinusOneIsInvalid
     internal Engine(Options options, string? sandbox = null) : base(true)
     {
         Directory.CreateDirectory(options.Directory);
-        var config = JsonSerializer.Serialize(new {
-            download_dir = options.Directory, download_limit = options.Down, upload_limit = options.Up,
-            accept_incoming = options.Incoming, port = options.Port, isolated_root = sandbox
+        var config = JsonSerializer.Serialize(new
+        {
+            download_dir = options.Directory,
+            download_limit = options.Down,
+            upload_limit = options.Up,
+            accept_incoming = options.Incoming,
+            port = options.Port,
+            isolated_root = sandbox
         });
         var ptr = tide_open(config, out var error);
         if (ptr == 0) throw new InvalidOperationException(Take(error));
@@ -103,13 +112,15 @@ internal sealed class Engine : SafeHandleZeroOrMinusOneIsInvalid
         var json = JsonSerializer.Serialize(command);
         bool retained = false;
         DangerousAddRef(ref retained);
-        try {
+        try
+        {
             var task = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var context = GCHandle.Alloc(task);
             try { tide_submit(this, json, GCHandle.ToIntPtr(context), Finish); }
             catch { context.Free(); throw; }
             await task.Task.ConfigureAwait(false);
-        } finally { if (retained) DangerousRelease(); }
+        }
+        finally { if (retained) DangerousRelease(); }
     }
 
     internal Task Add(string source, string folder)

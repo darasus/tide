@@ -6,3 +6,7 @@ dist/
 __pycache__/
 apps/windows/bin/
 apps/windows/obj/
+
+/Tide-Transfers.png
+/Tide-Windows.png
+/smoke-error.txt
