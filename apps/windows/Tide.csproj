@@ -21,6 +21,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Tide.ico" />
+    <Resource Include="download.png;swell.png" />
     <Resource Include="../../assets/icon.png" Link="icon.png" />
     <Using Include="System.IO" />
   </ItemGroup>

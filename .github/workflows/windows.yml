@@ -52,5 +52,7 @@ jobs:
             Tide-Trial.zip.gpg
             Tide-Transfers.png
             Tide-Windows.png
+            Tide-Compact.png
+            Tide-Settings.png
           if-no-files-found: error
           retention-days: 1
