@@ -24,7 +24,7 @@
 
 ## Install
 
-The complete MIT source builds for free. Official store builds include a 14-day trial. A €9.99 one-time purchase covers activation and signed updates. Earlier free releases continue to work.
+You can build the complete macOS app for free from its MIT-licensed source. Official store builds include a 14-day trial. A €9.99 one-time purchase covers activation and signed updates. Earlier free releases continue to work.
 
 1. Download the `.dmg` for your Mac from the [Tide website](https://itstide.com/):
    - **`arm64`** for Apple silicon (M1 and later)
@@ -168,7 +168,7 @@ The banner at the top of this README is drawn by `scripts/banner.py` from the ic
 <details>
 <summary><b>Releasing</b></summary>
 
-Run **Tide release** in GitHub Actions from `main` to build both Mac versions, sign and notarize them, and publish to private S3. Pull requests and tags run checks only. See [release setup](aws/README.md) and [the store deployment guide](website/README.md).
+Run **Tide release** in GitHub Actions from `main` to build both Mac versions, sign and notarize them, and publish to private S3. Pull requests and tags run checks only. See [release setup](aws/README.md). The storefront and licensing service deploy separately from a private repository. Building the app from source requires no access to that repository.
 </details>
 
 ## License
