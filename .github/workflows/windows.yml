@@ -32,6 +32,9 @@ jobs:
       - name: Build and verify Windows x64
         shell: pwsh
         run: ./apps/windows/build.ps1 -Store
+      - name: Test Windows installer and installed app
+        shell: pwsh
+        run: ./apps/windows/installer.ps1 -TestInstall
       - name: Encrypt the test package for the requested recipient
         if: github.event_name == 'workflow_dispatch' && inputs.recipient != ''
         shell: pwsh
@@ -52,5 +55,8 @@ jobs:
             Tide-Trial.zip.gpg
             Tide-Transfers.png
             Tide-Windows.png
+            Tide-Compact.png
+            Tide-Settings.png
+            Tide-Review.png
           if-no-files-found: error
           retention-days: 1
