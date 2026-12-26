@@ -32,6 +32,9 @@ jobs:
       - name: Build and verify Windows x64
         shell: pwsh
         run: ./apps/windows/build.ps1 -Store
+      - name: Test Windows installer and installed app
+        shell: pwsh
+        run: ./apps/windows/installer.ps1 -TestInstall
       - name: Encrypt the test package for the requested recipient
         if: github.event_name == 'workflow_dispatch' && inputs.recipient != ''
         shell: pwsh
