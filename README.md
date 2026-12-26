@@ -15,7 +15,7 @@
 
 ---
 
-Tide shares one [Rust transfer engine](src/) between the [Mac app](Sources/Tide/) and the [Windows x64 app](apps/windows/). The Mac download is signed and notarized. The Windows client is available to [build and test from source](apps/windows/README.md) while signing is pending.
+Tide shares one [Rust transfer engine](src/) between the [Mac app](Sources/Tide/) and the [Windows x64 app](apps/windows/). The Mac download is signed and notarized. The [Windows client](apps/windows/README.md) uses a signed x64 MSI for official releases. Both share the same 14-day trial policy and license key.
 
 ## Tide for Mac
 

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Tide" Manufacturer="Darasus B.V." Language="1033"
+           Version="$(var.Version)" UpgradeCode="022DA200-F20E-4618-BC6A-C6D93124B198">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Tide is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="Tide.ico" SourceFile="apps\windows\Tide.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Tide.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://itstide.com" />
+    <UIRef Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="dist\License.rtf" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="Tide">
+          <Component Id="Application" Guid="E40B13D4-2898-4F85-9BEF-D3111CBFDE25" Win64="yes">
+            <File Id="TideExe" Source="$(var.Payload)\Tide.exe" KeyPath="yes">
+              <Shortcut Id="StartTide" Directory="ProgramMenuFolder" Name="Tide" WorkingDirectory="INSTALLDIR"
+                        Icon="Tide.ico" Advertise="yes" />
+            </File>
+            <?include Payload.wxi?>
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+    <Feature Id="Tide" Title="Tide" Level="1"><ComponentRef Id="Application" /></Feature>
+  </Product>
+</Wix>

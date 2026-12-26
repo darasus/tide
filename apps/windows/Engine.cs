@@ -4,16 +4,18 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Tide;
 
-internal sealed record Options(string Directory, uint Down = 0, uint Up = 0, bool Incoming = false, ushort Port = 6881)
+internal sealed record Options(string Directory, uint Down = 0, uint Up = 0, bool Incoming = false, ushort Port = 6881, bool KeepSeeding = true)
 {
     internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tide");
     static string FileName => Path.Combine(Root, "settings.json");
+
+    internal static bool FirstRun => !File.Exists(FileName);
 
     internal static Options Read()
     {
         if (File.Exists(FileName))
             return JsonSerializer.Deserialize<Options>(File.ReadAllText(FileName)) ?? throw new InvalidDataException("Invalid preferences");
-        return new Options(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "Tide"));
+        return new Options(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "Tide"), KeepSeeding: false);
     }
 
     internal void Save()
@@ -21,33 +23,6 @@ internal sealed record Options(string Directory, uint Down = 0, uint Up = 0, boo
         System.IO.Directory.CreateDirectory(Root);
         File.WriteAllText(FileName + ".tmp", JsonSerializer.Serialize(this));
         File.Move(FileName + ".tmp", FileName, true);
-    }
-}
-
-internal sealed record Transfer(string id, string name, string status, ulong done_bytes, ulong total_bytes,
-    ulong down_bps, ulong up_bps, int peers, string? error, string path)
-{
-    public double Progress => total_bytes == 0 ? 0 : Math.Min(100, done_bytes * 100.0 / total_bytes);
-    public string Size => $"{Bytes(done_bytes)} of {Bytes(total_bytes)}";
-    public string Percent => $"{Progress:0.#}%";
-    public string Down => Rate(down_bps);
-    public string Up => Rate(up_bps);
-    public string State => status == "Starting" ? "Checking" : status;
-    public string Color => status switch
-    {
-        "Seeding" => "#59DFBC",
-        "Paused" => "#9FADCA",
-        "Error" => "#FF948C",
-        _ => "#70BEFF"
-    };
-    public static string Rate(ulong n) => Bytes(n) + "/s";
-    public static string Bytes(ulong n)
-    {
-        string[] units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
-        double amount = n;
-        int index = 0;
-        while (amount >= 1024 && index < units.Length - 1) { amount /= 1024; index++; }
-        return $"{amount:0.#} {units[index]}";
     }
 }
 
