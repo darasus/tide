@@ -39,7 +39,7 @@ The Windows workflow builds and runs the trial smoke test on Windows Server 2025
 
 Pull requests build an unsigned MSI with WiX 3 and test installation, app startup, the installed file hashes and removal on a disposable Windows runner. The separate **Sign Windows installer** workflow is manual and restricted to main. It builds without restoring a Rust cache, signs the engine, executable and MSI with Azure Artifact Signing, verifies the publisher and timestamps, and runs the same installation tests before encrypting the MSI. A signing failure stops the release.
 
-Configure the repository variables `WINDOWS_SIGNING_CLIENT_ID`, `WINDOWS_SIGNING_TENANT_ID` and `WINDOWS_SIGNING_SUBSCRIPTION_ID`. Restrict Azure federation to `repo:darasus/tide:ref:refs/heads/main` and the signer role to the Tide certificate profile. Supply a public encryption key as above. Decrypt the resulting artifact with `gpg --output Tide.msi --decrypt Tide.msi.gpg` and compare the SHA-256 digest with the workflow log before publishing. The installer uses a stable upgrade code. Bump the three-part project version for every new published build.
+Configure the repository variables `WINDOWS_SIGNING_CLIENT_ID`, `WINDOWS_SIGNING_TENANT_ID` and `WINDOWS_SIGNING_SUBSCRIPTION_ID`. Restrict Azure federation to `repo:darasus@13868387/tide@1491762211:ref:refs/heads/main` and the signer role to the Tide certificate profile. Supply a public encryption key as above. Decrypt the resulting artifact with `gpg --output Tide.msi --decrypt Tide.msi.gpg` and compare the SHA-256 digest with the workflow log before publishing. The installer uses a stable upgrade code. Bump the three-part project version for every new published build.
 
 ## Artwork
 
