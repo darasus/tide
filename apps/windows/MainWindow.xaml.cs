@@ -149,7 +149,7 @@ public partial class MainWindow : Window
         if (all.Length == 0) filter = "All";
         Empty.Visibility = ShowIf(all.Length == 0);
         List.Visibility = ShowIf(all.Length != 0);
-        Swell.Opacity = Preferences.IsVisible ? 0 : all.Length == 0 ? .72 : .24;
+        Swell.Opacity = all.Length == 0 ? .72 : .24;
         var visible = all.Where(t => filter == "All" || t.status == filter || (filter == "Downloading" && t.status == "Starting")).ToArray();
         for (int i = 0; i < visible.Length; i++)
         {

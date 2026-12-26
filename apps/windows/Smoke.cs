@@ -53,7 +53,21 @@ public partial class MainWindow
         review = true;
         Navigation(true);
         await LayoutReady();
+        void CheckReview()
+        {
+            var top = StartButton.TranslatePoint(new Point(), Root).Y;
+            if (Swell.IsVisible || !StartButton.IsVisible || top < Preferences.TranslatePoint(new Point(), Root).Y + Preferences.ActualHeight ||
+                top + StartButton.ActualHeight > Root.ActualHeight)
+                throw new Exception("First-run actions must stay visible below the scrolling content.");
+        }
+        CheckReview();
         Capture("Tide-Review.png");
+        var size = new Size(Width, Height);
+        Width = MinWidth; Height = MinHeight;
+        await LayoutReady();
+        CheckReview();
+        Width = size.Width; Height = size.Height;
+        await LayoutReady();
         review = false;
         Program.SetTheme(true);
         Navigation(true);

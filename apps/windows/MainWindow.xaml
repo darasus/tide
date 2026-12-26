@@ -46,9 +46,9 @@
     </ContextMenu>
   </Window.Resources>
   <Grid x:Name="Root" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" SizeChanged="ResizeContent">
-    <Image x:Name="Swell" Source="swell.png" Stretch="Fill" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+    <Image x:Name="Swell" Visibility="{Binding Visibility,ElementName=Home}" Source="swell.png" Stretch="Fill" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
     <Grid x:Name="Workspace">
-      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Grid Margin="14,4,14,4">
         <Button x:Name="Back" HorizontalAlignment="Left" Content="&#xE76B;" ToolTip="Back  Ctrl+1" Click="ShowTransfers"
                 Style="{StaticResource IconAction}" Visibility="Collapsed"/>
@@ -217,7 +217,15 @@
                   <TextBlock x:Name="KeyPrompt" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Opacity=".68" Text="Activation key"/>
                 </Grid>
               </DockPanel>
-              <TextBlock x:Name="LicenseError" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"/>
+              <TextBlock x:Name="LicenseError" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                      <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
             </StackPanel>
           </Border>
           <StackPanel x:Name="Review" Visibility="Collapsed">
@@ -265,18 +273,17 @@
               </CheckBox>
             </StackPanel>
           </Border>
-          <StackPanel x:Name="ReviewActions" Visibility="Collapsed">
-            <TextBlock Text="Starting Tide resumes active transfers. You can change these choices in Settings." Margin="0,12" Opacity=".84" TextWrapping="Wrap"/>
-            <Grid>
-              <Button Content="Privacy and use" Style="{StaticResource Quiet}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" HorizontalAlignment="Left" Click="Privacy"/>
-              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                <Button Content="Quit" Click="Quit" Margin="0,0,10,0"/>
-                <Button x:Name="StartButton" Content="Start Tide" Click="Begin" Style="{DynamicResource AccentButtonStyle}"/>
-              </StackPanel>
-            </Grid>
-          </StackPanel>
+          <TextBlock Visibility="{Binding Visibility,ElementName=Review}" Margin="0,12,0,0" Opacity=".84" TextWrapping="Wrap"
+                     Text="Starting Tide resumes active transfers. You can change these choices in Settings."/>
         </StackPanel>
       </ScrollViewer>
+      <Grid Grid.Row="2" x:Name="ReviewActions" MaxWidth="650" Margin="20,4,20,16" Visibility="Collapsed">
+        <Button Content="Privacy and use" Style="{StaticResource Quiet}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" HorizontalAlignment="Left" Click="Privacy"/>
+        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+          <Button Content="Quit" Click="Quit" Margin="0,0,8,0"/>
+          <Button x:Name="StartButton" Content="Start Tide" Click="Begin" Style="{DynamicResource AccentButtonStyle}"/>
+        </StackPanel>
+      </Grid>
     </Grid>
     <Border x:Name="Notice" Background="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16" CornerRadius="8" Visibility="Collapsed"
             Padding="16,10" Style="{StaticResource Panel}" IsHitTestVisible="False">

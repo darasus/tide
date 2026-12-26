@@ -16,7 +16,7 @@ public partial class MainWindow
         Title = settings && !review ? "Settings" : "Tide";
         Home.Visibility = ShowIf(!settings);
         Preferences.Visibility = ShowIf(settings);
-        Back.Visibility = ShowIf(settings && engine != null);
+        Back.Visibility = ShowIf(settings && !review && engine != null);
         Gear.Visibility = ShowIf(!settings);
         Review.Visibility = ReviewActions.Visibility = ShowIf(review);
         Downloads.Visibility = AppSummary.Visibility = ShowIf(!review && engine != null);
