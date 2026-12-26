@@ -20,11 +20,22 @@ public partial class MainWindow
     internal async Task Smoke(string root)
     {
         if (engine == null || all.Length != 0 || !isolated) throw new Exception("Expected a fresh isolated session.");
-        ApplyTheme(true);
-        UpdateLayout();
+        Program.SetTheme(true);
+        await LayoutReady();
         if (!Empty.IsVisible || List.IsVisible || Descendants<Button>(Empty).Count() != 2)
-            throw new Exception("Expected the two Mac empty-state actions.");
+            throw new Exception("Expected the two empty-state actions.");
+        foreach (var button in Descendants<Button>(Empty))
+        {
+            var border = Descendants<Border>(button).First();
+            if (border.CornerRadius.TopLeft > 6 || button.ActualHeight < 28)
+                throw new Exception("Expected a Windows-style action button.");
+        }
         Capture("Tide-Windows.png");
+        Program.SetTheme(false);
+        await LayoutReady();
+        Capture("Tide-Light.png");
+        Program.SetTheme(true);
+        await LayoutReady();
         Gear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await LayoutReady();
         if (!Back.IsVisible || Home.IsVisible || !Downloads.IsVisible) throw new Exception($"Settings navigation failed. Back={Back.IsVisible} home={Home.IsVisible} downloads={Downloads.IsVisible} size={Preferences.ActualHeight}");
@@ -38,13 +49,27 @@ public partial class MainWindow
         Seeding.IsChecked = false;
         ChangeOptions(Seeding, new RoutedEventArgs());
         if (options.KeepSeeding) throw new Exception("Sharing toggle failed.");
-        ApplyTheme(false);
+        Program.SetTheme(false);
         review = true;
         Navigation(true);
         await LayoutReady();
+        void CheckReview()
+        {
+            var top = StartButton.TranslatePoint(new Point(), Root).Y;
+            if (Swell.IsVisible || !StartButton.IsVisible || top < Preferences.TranslatePoint(new Point(), Root).Y + Preferences.ActualHeight ||
+                top + StartButton.ActualHeight > Root.ActualHeight)
+                throw new Exception("First-run actions must stay visible below the scrolling content.");
+        }
+        CheckReview();
         Capture("Tide-Review.png");
+        var size = new Size(Width, Height);
+        Width = MinWidth; Height = MinHeight;
+        await LayoutReady();
+        CheckReview();
+        Width = size.Width; Height = size.Height;
+        await LayoutReady();
         review = false;
-        ApplyTheme(true);
+        Program.SetTheme(true);
         Navigation(true);
         Back.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await LayoutReady();

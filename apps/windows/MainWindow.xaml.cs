@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace Tide;
@@ -27,8 +26,6 @@ public partial class MainWindow : Window
     {
         options = preferences;
         InitializeComponent();
-        ApplyTheme(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-            "AppsUseLightTheme", 1) is 0);
         Rows.ItemsSource = rows;
         dismiss.Tick += (_, _) => { dismiss.Stop(); Notice.Visibility = Visibility.Collapsed; };
         timer.Tick += async (_, _) =>
@@ -45,22 +42,6 @@ public partial class MainWindow : Window
     }
 
     static Visibility ShowIf(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
-
-    void ApplyTheme(bool dark)
-    {
-        Color ColorOf(string hex) => (Color)ColorConverter.ConvertFromString("#" + hex);
-        void Set(string name, string light, string night) => Resources[name] = new SolidColorBrush(ColorOf(dark ? night : light));
-        Resources["Sky"] = new LinearGradientBrush(ColorOf(dark ? "131C2B" : "F9FBFF"), ColorOf(dark ? "061431" : "D6EBFF"), 90);
-        Set("Surface", "FFFFFF", "202D43");
-        Set("Ink", "141C29", "F7FAFF");
-        Set("Glass", "EBFFFFFF", "EB202D43");
-        Set("Chip", "190F2440", "20FFFFFF");
-        Set("Track", "290F2440", "29FFFFFF");
-        Set("Rim", "220D2440", "26FFFFFF");
-        Set("Download", "00479E", "75CFFF");
-        Set("Upload", "00573D", "63F0C7");
-        Set("Error", "A61717", "FFA8A1");
-    }
 
     void ResizeContent(object sender, SizeChangedEventArgs e)
     {
@@ -168,7 +149,7 @@ public partial class MainWindow : Window
         if (all.Length == 0) filter = "All";
         Empty.Visibility = ShowIf(all.Length == 0);
         List.Visibility = ShowIf(all.Length != 0);
-        Swell.Opacity = Preferences.IsVisible ? (review ? .25 : .5) : all.Length == 0 ? .94 : .62;
+        Swell.Opacity = all.Length == 0 ? .72 : .24;
         var visible = all.Where(t => filter == "All" || t.status == filter || (filter == "Downloading" && t.status == "Starting")).ToArray();
         for (int i = 0; i < visible.Length; i++)
         {
@@ -178,7 +159,7 @@ public partial class MainWindow : Window
         while (rows.Count > visible.Length) rows.RemoveAt(rows.Count - 1);
         Count.Text = filter == "All" ? all.Length.ToString() : $"{visible.Length} of {all.Length}";
         FilterTitle.Text = filter == "All" ? "Filter" : filter;
-        FilterButton.SetResourceReference(ForegroundProperty, filter == "All" ? "Ink" : "Download");
+        FilterButton.SetResourceReference(ForegroundProperty, filter == "All" ? "TextFillColorPrimaryBrush" : "AccentTextFillColorPrimaryBrush");
         NoMatches.Visibility = ShowIf(visible.Length == 0);
         NoMatchesTitle.Text = $"No {filter.ToLowerInvariant()} transfers";
     }
