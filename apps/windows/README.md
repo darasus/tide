@@ -1,6 +1,6 @@
 # Tide for Windows
 
-This is an unsigned development build for x64 Windows. It uses WPF and the same Rust engine as Tide for Mac. The portable ZIP includes the .NET runtime. Keep the executable, engine DLL and notices together when extracting it. Windows signing, an installer and automatic updates are still pending.
+Tide for Windows x64 uses WPF and the same Rust engine as Tide for Mac. The portable ZIP includes the .NET runtime. Keep the executable, engine DLL and notices together when extracting it. Official installers are signed MSI packages. To update, quit Tide and run the latest installer. Automatic updates are currently Mac-only.
 
 ## Build from source
 
@@ -34,6 +34,12 @@ In a trial build, select **Settings → License** to enter a key. The same key c
 ## GitHub Actions
 
 The Windows workflow builds and runs the trial smoke test on Windows Server 2025. Pull requests and pushes to main upload no binaries. For a private copy of an unsigned test build, run the workflow manually and supply the base64 encoding of a binary OpenPGP **public** key in the recipient field. Keep your secret key local. Download the one-day artifact and use `gpg --output Tide-Trial.zip --decrypt Tide-Trial.zip.gpg`. The screenshots use synthetic data.
+
+## Release signing
+
+Pull requests build an unsigned MSI with WiX 3 and test installation, app startup, the installed file hashes and removal on a disposable Windows runner. The separate **Sign Windows installer** workflow is manual and restricted to main. It builds without restoring a Rust cache, signs the engine, executable and MSI with Azure Artifact Signing, verifies the publisher and timestamps, and runs the same installation tests before encrypting the MSI. A signing failure stops the release.
+
+Configure the repository variables `WINDOWS_SIGNING_CLIENT_ID`, `WINDOWS_SIGNING_TENANT_ID` and `WINDOWS_SIGNING_SUBSCRIPTION_ID`. Restrict Azure federation to `repo:darasus/tide:ref:refs/heads/main` and the signer role to the Tide certificate profile. Supply a public encryption key as above. Decrypt the resulting artifact with `gpg --output Tide.msi --decrypt Tide.msi.gpg` and compare the SHA-256 digest with the workflow log before publishing. The installer uses a stable upgrade code. Bump the three-part project version for every new published build.
 
 ## Artwork
 
