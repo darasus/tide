@@ -4,6 +4,16 @@ namespace Tide;
 
 internal static class Program
 {
+    // WPF marks its code-only Fluent theme API as experimental. Production
+    // follows Windows, while the isolated UI test exercises both appearances.
+#pragma warning disable WPF0001
+    internal static void SetTheme(bool? dark = null) =>
+        Application.Current.ThemeMode = dark switch
+        {
+            true => ThemeMode.Dark, false => ThemeMode.Light, null => ThemeMode.System
+        };
+#pragma warning restore WPF0001
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -15,6 +25,7 @@ internal static class Program
         try
         {
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            SetTheme();
             app.Startup += async (_, _) =>
             {
                 try
