@@ -111,39 +111,6 @@ struct MainView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func transferHeader(visible: Int) -> some View {
-        let total = store.transfers.count
-        let filtered = store.filter != .all
-        let count = filtered ? "\(visible) of \(total)" : "\(total)"
-        return HStack(spacing: 8) {
-            Text("Transfers").font(.system(size: 16, weight: .semibold))
-            Text(count).monospacedDigit().fontWeight(.medium)
-                .foregroundStyle(.primary.opacity(0.84))
-                .padding(.horizontal, 7).padding(.vertical, 2)
-                .background(.primary.opacity(0.10), in: Capsule())
-            Spacer()
-            Menu {
-                Picker("Status", selection: $store.filter) {
-                    ForEach(TransferFilter.allCases, id: \.self) { filter in
-                        Text(filter.rawValue).tag(filter)
-                    }
-                }.pickerStyle(.inline).labelsHidden()
-            } label: {
-                Label(
-                    filtered ? store.filter.rawValue : "Filter",
-                    systemImage: filtered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease"
-                )
-                .fontWeight(.medium)
-            }
-            .menuStyle(.borderlessButton).fixedSize()
-            .foregroundStyle(filtered ? TideAppearance(scheme: scheme).download : .primary)
-            .accessibilityLabel("Filter transfers")
-            .accessibilityValue(store.filter.rawValue)
-            .help("Filter transfers by status")
-        }
-        .frame(minHeight: 24)
-    }
-
     private func transfers(compact: Bool, short: Bool) -> some View {
         let inset: CGFloat = compact ? 12 : 20
         let visible = store.transfers.filter(store.filter.includes)
@@ -152,7 +119,7 @@ struct MainView: View {
                 RateCard(samples: store.history.down, upload: false, short: short)
                 RateCard(samples: store.history.up, upload: true, short: short)
             }.padding(.horizontal, inset)
-            transferHeader(visible: visible.count)
+            TransferHeader(visible: visible.count, total: store.transfers.count, filter: $store.filter)
                 .padding(.horizontal, inset + 3)
             if visible.isEmpty {
                 Spacer()
@@ -172,6 +139,63 @@ struct MainView: View {
                 }.id(store.filter)
             }
         }.padding(.top, 5)
+    }
+}
+
+private struct TransferHeader: View {
+    let visible: Int
+    let total: Int
+    @Binding var filter: TransferFilter
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var filterHovered = false
+
+    var body: some View {
+        let filtered = filter != .all
+        let count = filtered ? "\(visible) of \(total)" : "\(total)"
+        let accent = TideAppearance(scheme: scheme).download
+        HStack {
+            HStack(spacing: 7) {
+                Text("Transfers").font(.system(size: 16, weight: .semibold))
+                Text(count)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .foregroundStyle(accent)
+                    .padding(.horizontal, 7).frame(minWidth: 22, minHeight: 20)
+                    .background(accent.opacity(scheme == .dark ? 0.14 : 0.08), in: Capsule())
+                    .overlay(Capsule().strokeBorder(accent.opacity(0.20), lineWidth: 0.5))
+                    .contentTransition(.numericText())
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: count)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Menu {
+                Picker("Status", selection: $filter) {
+                    ForEach(TransferFilter.allCases, id: \.self) { status in
+                        Text(status.rawValue).tag(status)
+                    }
+                }.pickerStyle(.inline).labelsHidden()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "line.3.horizontal.decrease").fontWeight(.semibold)
+                    Text(filtered ? filter.rawValue : "Filter")
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.7)
+                }
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(filtered ? accent : .primary)
+                .padding(.horizontal, 12).frame(height: 28)
+                .background(.primary.opacity(filterHovered ? 0.08 : 0), in: Capsule())
+                .panel(radius: 14, tint: filtered ? accent : nil)
+                .contentShape([.interaction, .focusEffect], Capsule())
+            }
+            .menuStyle(.button).menuIndicator(.hidden)
+            .buttonStyle(.plain).fixedSize()
+            .onHover { filterHovered = $0 }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: filterHovered)
+            .accessibilityLabel("Filter transfers")
+            .accessibilityValue(filter.rawValue)
+            .help("Filter transfers by status")
+        }
     }
 }
 
