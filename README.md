@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/darasus/tide/releases/latest"><img src="https://img.shields.io/github/v/release/darasus/tide?label=latest&color=2e86ff" alt="Latest release"></a>
+  <a href="https://itstide.com/"><img src="https://img.shields.io/badge/latest-download-2e86ff" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-555" alt="macOS 13 or later">
   <img src="https://img.shields.io/badge/Apple%20silicon%20%26%20Intel-555" alt="Apple silicon and Intel">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/darasus/tide?color=555" alt="MIT license"></a>
@@ -174,7 +174,7 @@ The banner at the top of this README is drawn by `scripts/banner.py` from the ic
 <details>
 <summary><b>Releasing</b></summary>
 
-Run **Tide release** in GitHub Actions from `main` to build both Mac versions, sign and notarize them, and publish to private S3. Pull requests and tags run checks only. See [release setup](aws/README.md). The storefront and licensing service deploy separately from a private repository. Building the app from source requires no access to that repository.
+Every push to `main`, including a merged pull request, triggers **Tide release**. GitHub Actions assigns the next patch version, tests and signs both apps, then publishes the Mac installers, in-app updates and Windows MSI to [itstide.com](https://itstide.com/). Pull requests and tags run checks only. See [release setup](aws/README.md). The storefront and licensing service deploy separately from a private repository. Building the app from source requires no access to that repository.
 </details>
 
 ## License

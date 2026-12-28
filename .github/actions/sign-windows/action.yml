@@ -1,0 +1,34 @@
+name: Sign Windows installer
+description: Build the Tide trial, sign the payload and MSI, then verify installation on Windows x64.
+inputs:
+  client-id:
+    description: Azure signing application client ID
+    required: true
+  tenant-id:
+    description: Azure signing tenant ID
+    required: true
+  subscription-id:
+    description: Azure signing subscription ID
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+      with:
+        toolchain: stable
+        components: rust-docs
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+      with:
+        dotnet-version: '10.0.x'
+    - name: Build and verify Windows trial from source
+      shell: pwsh
+      run: ./apps/windows/build.ps1 -Store
+    - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e
+      with:
+        client-id: ${{ inputs.client-id }}
+        tenant-id: ${{ inputs.tenant-id }}
+        subscription-id: ${{ inputs.subscription-id }}
+        allow-no-subscriptions: true
+    - name: Sign, install and verify Windows x64
+      shell: pwsh
+      run: ./apps/windows/installer.ps1 -Sign -TestInstall

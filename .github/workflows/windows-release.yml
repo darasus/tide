@@ -20,25 +20,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
-        with:
-          toolchain: stable
-          components: rust-docs
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
-        with:
-          dotnet-version: '10.0.x'
-      - name: Build and verify Windows trial from source
-        shell: pwsh
-        run: ./apps/windows/build.ps1 -Store
-      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e
+      - uses: ./.github/actions/sign-windows
         with:
           client-id: ${{ vars.WINDOWS_SIGNING_CLIENT_ID }}
           tenant-id: ${{ vars.WINDOWS_SIGNING_TENANT_ID }}
           subscription-id: ${{ vars.WINDOWS_SIGNING_SUBSCRIPTION_ID }}
-          allow-no-subscriptions: true
-      - name: Sign, install and verify Windows x64
-        shell: pwsh
-        run: ./apps/windows/installer.ps1 -Sign -TestInstall
       - name: Encrypt the verified installer
         shell: pwsh
         env:

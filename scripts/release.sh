@@ -84,5 +84,5 @@ for arch in arm64 x64; do
     ditto -c -k --keepParent "$app" "$base.zip"
 done
 if [[ $# == 0 ]]; then
-    python3 scripts/publish.py "$VERSION"
+    python3 -m scripts.publish "$VERSION"
 fi

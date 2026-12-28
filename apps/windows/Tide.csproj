@@ -11,7 +11,7 @@
     <DefineConstants Condition="'$(TideStore)' == 'true'">$(DefineConstants);TIDE_STORE</DefineConstants>
     <Company>Darasus B.V.</Company>
     <Product>Tide</Product>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
