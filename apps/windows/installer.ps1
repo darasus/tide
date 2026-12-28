@@ -24,8 +24,12 @@ function Sign-TideFile([string]$Path) {
     Write-Output "Verified timestamp and Darasus B.V. signature on $Path"
 }
 if ($Sign) {
+    $releasePush = $env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_WORKFLOW -eq 'Tide release' -and
+        $env:GITHUB_WORKFLOW_REF -eq 'darasus/tide/.github/workflows/release.yml@refs/heads/main'
     if ($env:GITHUB_REPOSITORY -ne 'darasus/tide' -or $env:GITHUB_REF -ne 'refs/heads/main' -or
-        $env:GITHUB_EVENT_NAME -ne 'workflow_dispatch') { throw 'Only manual releases from main can sign' }
+        ($env:GITHUB_EVENT_NAME -ne 'workflow_dispatch' -and !$releasePush)) {
+        throw 'Only manual runs or Tide release pushes on main can sign'
+    }
     $tool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" |
         Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1).FullName
     if (!$tool) { throw 'Missing x64 Windows SDK SignTool' }

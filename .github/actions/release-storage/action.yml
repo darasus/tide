@@ -1,0 +1,44 @@
+name: Tide release storage
+description: Check the release number, stage signed files or publish verified downloads.
+inputs:
+  command:
+    description: plan, mac, windows or promote
+    required: true
+  version:
+    description: Release number (optional expected version when planning)
+    default: ''
+outputs:
+  version:
+    description: Calculated version
+    value: ${{ steps.run.outputs.version }}
+  publish:
+    description: Whether any feed still needs this version
+    value: ${{ steps.run.outputs.publish }}
+runs:
+  using: composite
+  steps:
+    - name: Prepare isolated publisher
+      shell: bash
+      run: |
+        : "${RELEASE_ROLE:?Set TIDE_RELEASE_ROLE_ARN}" "${RELEASE_BUCKET:?Set TIDE_RELEASE_BUCKET}"
+        if [[ "$RUNNER_OS" == Windows ]]; then
+          python -m venv .publisher
+          publisher=.publisher/Scripts/python
+        else
+          python3 -m venv .publisher
+          publisher=.publisher/bin/python
+        fi
+        "$publisher" -m pip install boto3==1.42.50
+        echo "PUBLISHER=$publisher" >> "$GITHUB_ENV"
+    - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      with:
+        aws-region: eu-north-1
+        role-to-assume: ${{ env.RELEASE_ROLE }}
+        role-session-name: tide-${{ github.run_id }}-${{ github.job }}
+        role-duration-seconds: 900
+    - id: run
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        VERSION: ${{ inputs.version }}
+      run: '"$PUBLISHER" -m scripts.publish "$COMMAND" "$VERSION"'

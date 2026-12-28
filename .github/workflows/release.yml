@@ -3,19 +3,29 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version in Cargo.toml (e.g. 0.3.0)'
+        description: 'Optional expected version (e.g. 0.3.2)'
         type: string
-        required: true
+        required: false
       publish:
         description: 'Build, sign and publish to production. Leave unchecked to verify access only.'
         type: boolean
         default: false
   push:
+    branches: [main]
     tags: ['v*']
   pull_request:
-    paths: ['aws/**', 'scripts/**', '.github/workflows/release.yml']
+    paths: ['aws/**', 'scripts/**', '.github/actions/**', '.github/workflows/release.yml', 'Cargo.*', 'apps/windows/**']
+
+# Serialize the full release, including version checks and both private uploads.
+concurrency:
+  group: tide-release-${{ github.ref }}
+  queue: max
+
 permissions:
   contents: read
+env:
+  RELEASE_ROLE: ${{ vars.TIDE_RELEASE_ROLE_ARN }}
+  RELEASE_BUCKET: ${{ vars.TIDE_RELEASE_BUCKET }}
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -25,54 +35,46 @@ jobs:
       - run: python3 -m pip install -r aws/requirements-test.txt
       - run: cfn-lint -r eu-central-1 -t aws/release.yaml
       - run: python3 -m unittest discover -s aws
+      - run: python3 -c 'from scripts.stamp_version import source_version, stamp; stamp(source_version())'
 
-  storage:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'darasus/tide'
+  plan:
+    if: github.repository == 'darasus/tide' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       id-token: write
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
-      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          aws-region: eu-north-1
-          role-to-assume: ${{ vars.TIDE_RELEASE_ROLE_ARN }}
-          role-session-name: tide-check-${{ github.run_id }}
-          role-duration-seconds: 900
-      - name: Verify the private release pointer is accessible
-        env:
-          RELEASE_BUCKET: ${{ vars.TIDE_RELEASE_BUCKET }}
-        run: aws s3api head-object --bucket "$RELEASE_BUCKET" --key releases/latest.txt --query ContentLength
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        uses: ./.github/actions/release-storage
+        with:
+          command: plan
+          version: ${{ inputs.version }}
 
-  release:
-    needs: [verify, storage]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+  mac:
+    needs: [verify, plan]
+    if: needs.plan.outputs.publish == 'true' && (github.event_name == 'push' || inputs.publish)
     runs-on: macos-26-intel
     timeout-minutes: 90
-    concurrency: tide-production-release
     permissions:
       contents: read
       id-token: write
     env:
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ needs.plan.outputs.version }}
       TIDE_STORE: https://itstide.com
-      RELEASE_BUCKET: ${{ vars.TIDE_RELEASE_BUCKET }}
-      RELEASE_ROLE: ${{ vars.TIDE_RELEASE_ROLE_ARN }}
       MACOSX_DEPLOYMENT_TARGET: '13.0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Check release inputs
-        shell: bash
-        run: |
-          : "${RELEASE_ROLE:?Set TIDE_RELEASE_ROLE_ARN}" "${RELEASE_BUCKET:?Set TIDE_RELEASE_BUCKET}"
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          [[ "$VERSION" == "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)" ]] || {
-            echo "Release version must match Cargo.toml" >&2
-            exit 1
-          }
-          [[ "$RELEASE_BUCKET" != *preview* ]] || exit 1
+      - run: python3 scripts/stamp_version.py "$VERSION"
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
@@ -92,15 +94,58 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bash scripts/release.sh --sign-only
-      - name: Prepare S3 publisher
-        run: |
-          python3 -m venv "$RUNNER_TEMP/publisher"
-          "$RUNNER_TEMP/publisher/bin/python" -m pip install boto3==1.42.50
-      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+      - name: Stage notarized DMGs and signed update ZIPs
+        uses: ./.github/actions/release-storage
         with:
-          aws-region: eu-north-1
-          role-to-assume: ${{ env.RELEASE_ROLE }}
-          role-session-name: tide-${{ github.run_id }}
-          role-duration-seconds: 900
-      - name: Publish installers and updates to private S3
-        run: '"$RUNNER_TEMP/publisher/bin/python" scripts/publish.py "$VERSION"'
+          command: mac
+          version: ${{ env.VERSION }}
+
+  windows:
+    needs: [verify, plan]
+    if: needs.plan.outputs.publish == 'true' && (github.event_name == 'push' || inputs.publish)
+    runs-on: windows-2025
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python scripts/stamp_version.py "$env:VERSION"
+      - uses: ./.github/actions/sign-windows
+        with:
+          client-id: ${{ vars.WINDOWS_SIGNING_CLIENT_ID }}
+          tenant-id: ${{ vars.WINDOWS_SIGNING_TENANT_ID }}
+          subscription-id: ${{ vars.WINDOWS_SIGNING_SUBSCRIPTION_ID }}
+      - name: Stage verified MSI
+        uses: ./.github/actions/release-storage
+        with:
+          command: windows
+          version: ${{ env.VERSION }}
+
+  publish:
+    needs: [plan, mac, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the five private downloads and advance both feeds
+        uses: ./.github/actions/release-storage
+        with:
+          command: promote
+          version: ${{ needs.plan.outputs.version }}
+      - name: Check the live store
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          curl -fsS --retry 4 https://itstide.com/api/store |
+            jq -e --arg v "$VERSION" '.version == $v and .windows == $v'
+          echo "Published [Tide $VERSION](https://itstide.com/) for macOS and Windows." >> "$GITHUB_STEP_SUMMARY"
